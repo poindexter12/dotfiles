@@ -1,6 +1,12 @@
 [env]
 _.file = { path = ".secrets.toml", redact = true }
-CLAUDE_CONFIG_DIR = "/Users/joese/.claude-poindexter"
+# ~/.poindexter/claude, NOT the ~/.claude-poindexter it resolves to. Claude Code
+# hashes the literal string of this variable into its keychain service name, so
+# the two spellings are two separate logins over one tree -- one can read expired
+# while the other is fine, with no file and no error to show for it. Every other
+# place that names this account (accounts.d/poindexter.conf, the global
+# config.poindexter.toml) uses this spelling; matching it keeps one credential.
+CLAUDE_CONFIG_DIR = "/Users/joese/.poindexter/claude"
 
 # The other agent CLIs, each of which relocates its credentials with exactly
 # one variable. Named explicitly rather than left to defaults: mise configs do
@@ -10,6 +16,12 @@ CLAUDE_CONFIG_DIR = "/Users/joese/.claude-poindexter"
 CODEX_HOME = "/Users/joese/.poindexter/codex"
 COPILOT_HOME = "/Users/joese/.poindexter/copilot"
 GEMINI_CLI_HOME = "/Users/joese/.poindexter/gemini"
+
+# opencode is deliberately absent. Its lever is XDG_DATA_HOME, which is not its
+# own variable but everyone's -- exporting it for a whole tree points mise at an
+# empty data dir, and a mise shim then silently REINSTALLS the toolchain there
+# rather than failing. Reach the personal login through the p-opencode wrapper,
+# which sets it for one process and pins MISE_DATA_DIR back.
 
 # Personal identity for everything under poindexter12/.
 #
