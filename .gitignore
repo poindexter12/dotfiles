@@ -1,0 +1,4 @@
+# Never track secrets. Tree-level .secrets.toml files hold real PATs and are
+# loaded by mise (_.file) — they belong in 1Password, not here.
+.secrets.toml
+**/.secrets.toml

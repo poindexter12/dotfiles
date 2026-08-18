@@ -1,0 +1,32 @@
+[env]
+_.file = { path = ".secrets.toml", redact = true }
+CLAUDE_CONFIG_DIR = "/Users/joese/.claude-poindexter"
+
+# The other agent CLIs, each of which relocates its credentials with exactly
+# one variable. Named explicitly rather than left to defaults: mise configs do
+# not unset each other, so a shell walking in from the sibling work-com/ tree
+# would otherwise keep pointing at the work accounts.
+#   GEMINI_CLI_HOME overrides homedir(), so its creds nest at <dir>/.gemini/
+CODEX_HOME = "/Users/joese/.poindexter/codex"
+COPILOT_HOME = "/Users/joese/.poindexter/copilot"
+GEMINI_CLI_HOME = "/Users/joese/.poindexter/gemini"
+
+# Personal identity for everything under poindexter12/.
+#
+# Belt to the ~/.gitconfig `includeIf gitdir:~/Code/github.com/poindexter12/`
+# braces, not a replacement for it — keep both.
+#
+# The parent ../.mise.toml exports GIT_AUTHOR_EMAIL/GIT_COMMITTER_EMAIL as the
+# work work address for the whole github.com tree. Git env vars outrank every
+# config file, so wherever those vars are loaded the includeIf loses. In
+# practice that mostly bit non-interactive/agent shells; interactive commits
+# were landing on the personal address anyway. These four lines make the two
+# mechanisms agree instead of racing.
+GIT_AUTHOR_NAME = "Joe Seymour"
+GIT_AUTHOR_EMAIL = "poindexter12@gmail.com"
+GIT_COMMITTER_NAME = "Joe Seymour"
+GIT_COMMITTER_EMAIL = "poindexter12@gmail.com"
+
+[tools]
+gum = "latest"
+just = "latest"
