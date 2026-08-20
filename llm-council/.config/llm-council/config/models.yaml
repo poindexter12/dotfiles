@@ -229,12 +229,22 @@ seats:
   # requests rather than tokens — the CLI reports no input-token count at all,
   # so these seats show output tokens only.
   #
-  # GH_TOKEN/GITHUB_TOKEN outrank the stored login, and this machine exports
-  # both as classic ghp_ PATs, which Copilot rejects outright — so a copilot
-  # seat fails no matter which COPILOT_HOME it names unless they are cleared.
+  # GH_TOKEN/GITHUB_TOKEN outrank the stored login. On this machine GH_TOKEN
+  # is a fine-grained github_pat_ (the active gh login) — Copilot ACCEPTS it
+  # but it carries no Copilot entitlement, so the seat authenticates as a
+  # planless identity and every model reads "not available"; GITHUB_TOKEN is
+  # a classic ghp_, which Copilot rejects outright. Either way a copilot seat
+  # fails no matter which COPILOT_HOME it names unless both are cleared.
   # That is now automatic for every copilot seat rather than an env_unset line
   # each one had to remember; forgetting it was a silent misrouting, not an
   # error, which makes it the wrong thing to leave to config.
+  # The slug is right; whether it ANSWERS is a account-settings question.
+  # Copilot's /models roster carries a per-model `policy` flag mirroring the
+  # GitHub account's model-policy toggles, and on this individual account
+  # every Gemini (and most else) ships policy=disabled until enabled at
+  # github.com/settings/copilot. Doctor shows the seat healthy — the endpoint
+  # probe cannot see policy — so a "not available" here means the toggle, not
+  # the config.
   copilot-gemini:
     transport: copilot_cli
     provider: gemini
