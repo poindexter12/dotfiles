@@ -1,0 +1,225 @@
+# Council presets. Members and voters are logical seat names from models.yaml.
+#
+# Every seat in a preset must belong to ONE account — `council config validate`
+# and `council ask` both refuse a mixed council, because a run fans the same
+# question out to every seat. Presets prefixed `iarx-` are the work side;
+# everything else is personal.
+
+default: local
+
+# How ballots become a verdict.
+#
+# Two channels are estimated independently and their agreement is measured:
+# an ordinal channel (Plackett-Luce strengths fitted to the orderings) and a
+# cardinal channel (per-judge z-normalized, rubric-weighted scores). Both are
+# bootstrapped by resampling JUDGES, so the output is a win *probability*
+# rather than a bare ordering — "B wins in 61% of resampled panels" is a claim
+# that survives review; "B scored 11 and A scored 9" is not.
+rubric:
+  # Dimension weights, summing to 1. Until now these six were collected on
+  # every ballot and then ignored — only `overall` reached the aggregator — so
+  # this is the first time the rubric does any work. Correctness dominates by
+  # design; do not flatten these to uniform.
+  weights:
+    correctness: 0.40
+    completeness: 0.20
+    reasoning: 0.15      # evidence quality: is the argument actually supported
+    relevance: 0.15      # constraint adherence: did it answer THIS question
+    actionability: 0.05
+    uncertainty: 0.05
+
+  veto:
+    # A minimum, never a weight. An answer that any judge finds materially
+    # incorrect is excluded from contention rather than averaged into it —
+    # softening this into a penalty is how a subtly wrong answer wins.
+    dimension: correctness
+    minimum: 4.0
+
+  bootstrap:
+    resamples: 2000
+    seed: 20260817
+    # Below this many judges, win probabilities are not reported at all.
+    # Resampling 3 judges yields only 10 distinct panels, ~30% of them one
+    # judge repeated — a number on a coarse lattice, not a probability.
+    # The ordering and strengths are still produced; only `p_win` is withheld.
+    minimum_judges: 4
+
+  # Directive thresholds. Routing is deterministic and auditable: the chairman
+  # is told what kind of result it is holding and has no discretion over that
+  # classification. Calibrate these against downstream outcomes over time.
+  directives:
+    adopt_p_win: 0.80
+    adopt_concordance: 0.75
+    adopt_max_iqr: 1.5
+    contested_concordance: 0.60
+    flat_p_win: 0.55
+    rubric_suspect_tau: 0.25
+    minimum_survivors: 3
+
+councils:
+
+  # Uses as little metered API as possible.
+  subscription:
+    members:
+      - claude-subscription
+      - gpt-subscription
+    chairman:
+      seat: claude-subscription
+      mode: synthesize
+    ranking:
+      strategy: peer
+      voters:
+        - claude-subscription
+        - gpt-subscription
+    thresholds:
+      minimum_answers: 2
+      minimum_rankers: 2
+
+  # Preferred default: diverse cheap-ish first round, Fable only as chairman.
+  strong:
+    members:
+      - claude-subscription
+      - gpt-subscription
+      - gemini-balanced
+    chairman:
+      seat: claude-frontier
+      mode: synthesize
+    ranking:
+      strategy: peer
+      voters:
+        - claude-subscription
+        - gpt-subscription
+        - gemini-balanced
+    thresholds:
+      minimum_answers: 2
+      minimum_rankers: 2
+
+  # Maximum quality.
+  frontier:
+    members:
+      - claude-frontier
+      - gpt-frontier
+      - gemini-frontier
+    chairman:
+      seat: claude-frontier
+      mode: synthesize
+    ranking:
+      strategy: peer
+      voters:
+        - claude-frontier
+        - gpt-frontier
+        - gemini-frontier
+    thresholds:
+      minimum_answers: 2
+      minimum_rankers: 2
+
+  # Fully local and free: homelab llama-swap server only. Nothing leaves the
+  # network — useful for sensitive questions and for exercising the pipeline
+  # without spending API budget or subscription quota.
+  local:
+    members:
+      - local-reasoner
+      - local-fast
+    chairman:
+      seat: local-reasoner
+      mode: synthesize
+    ranking:
+      strategy: peer
+      voters:
+        - local-reasoner
+        - local-fast
+    thresholds:
+      minimum_answers: 2
+      minimum_rankers: 1
+
+  # Everything through the homelab LiteLLM proxy: one egress point, spend
+  # attributed to the council's virtual key. Needs LITELLM_API_KEY and the
+  # proxy's provider keys loaded — `council doctor` tells you if it can run.
+  homelab:
+    members:
+      - homelab-claude-balanced
+      - homelab-gpt
+      - local-reasoner
+    chairman:
+      seat: homelab-claude-frontier
+      mode: synthesize
+    ranking:
+      strategy: peer
+      voters:
+        - homelab-claude-balanced
+        - homelab-gpt
+        - local-reasoner
+    thresholds:
+      minimum_answers: 2
+      minimum_rankers: 2
+
+  cheap:
+    members:
+      - claude-subscription
+      - gpt-fast
+      - gemini-fast
+    chairman:
+      seat: claude-subscription
+      mode: synthesize
+    ranking:
+      strategy: peer
+      voters:
+        - gpt-fast
+        - gemini-fast
+    thresholds:
+      minimum_answers: 2
+      minimum_rankers: 2
+
+  # Three vendors, three subscriptions, zero metered spend: Claude and Codex on
+  # their own plans, and a Google model via Copilot. This is the council this
+  # project wants most — genuine cross-vendor disagreement without an API key
+  # anywhere — and it needs no proxy at all.
+  #
+  # Gemini arrives through Copilot rather than Google's own CLI because Google
+  # retired that CLI for individual accounts on 2026-06-18. The model is still
+  # Gemini, which is what vendor diversity actually requires.
+  oauth:
+    members:
+      - claude-subscription
+      - gpt-subscription
+      - copilot-gemini
+    chairman:
+      seat: claude-frontier-subscription
+      mode: synthesize
+    ranking:
+      strategy: peer
+      voters:
+        - claude-subscription
+        - gpt-subscription
+        - copilot-gemini
+    thresholds:
+      minimum_answers: 2
+      minimum_rankers: 2
+
+  # Four seats, but only three answer today: gemini-subscription is unreachable
+  # since Google retired the Gemini CLI for individual accounts (2026-06-18).
+  # It stays listed so the preset lights up automatically if GEMINI_API_KEY is
+  # ever set, and minimum_answers: 3 means the round still completes without it.
+  #
+  # Its original purpose was a control -- Copilot-routed Gemini against
+  # Google-routed Gemini, where any disagreement is the harness rather than the
+  # model. That comparison is unavailable while the CLI path is dead.
+  oauth-wide:
+    members:
+      - claude-subscription
+      - gpt-subscription
+      - gemini-subscription
+      - copilot-gemini
+    chairman:
+      seat: claude-frontier-subscription
+      mode: synthesize
+    ranking:
+      strategy: peer
+      voters:
+        - claude-subscription
+        - gpt-subscription
+        - gemini-subscription
+        - copilot-gemini
+    thresholds:
+      minimum_answers: 3
+      minimum_rankers: 2
