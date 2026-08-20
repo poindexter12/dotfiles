@@ -13,6 +13,9 @@ machine can have either, both, or one without the other.
 
 ```sh
 stow -t ~ mise
+# --no-folding: ~/.config/llm-council/config/ collects this repo's base files
+# plus work-org/dotfiles' conf.d/work.yaml, so the dir must stay real.
+stow -t ~ --no-folding llm-council
 ln -sfn ~/Code/github.com/poindexter12/dotfiles/trees/github.com/poindexter12/.mise.toml \
         ~/Code/github.com/poindexter12/.mise.toml
 ```

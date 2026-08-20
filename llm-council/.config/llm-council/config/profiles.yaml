@@ -1,0 +1,32 @@
+# Account profiles: which council runs by default, and where that account's
+# secrets come from.
+#
+# Profiles are deliberately thin. Seats already carry their own credential
+# location (models.yaml `env:`), which is what lets `council doctor` report
+# both accounts in one pass regardless of which profile is active. A profile
+# only picks the default council and loads that account's env file.
+#
+# Selection: --profile/-P  >  $COUNCIL_PROFILE  >  the `default` below.
+#
+# Because seats are self-describing, you rarely need to switch profiles at all:
+#   council ask --preset work "..."     # work council, from anywhere
+#   council ask --preset oauth "..."    # personal council, from anywhere
+# The profile just saves you typing --preset, and makes the work API keys
+# available without exporting them into every shell.
+#
+# A natural place to set $COUNCIL_PROFILE is the per-tree mise config that
+# already selects your Claude account:
+#   ~/Code/github.com/poindexter12/.mise.toml  ->  COUNCIL_PROFILE = "poindexter"
+
+default: poindexter
+
+profiles:
+
+  poindexter:
+    description: Personal — OAuth/subscription CLIs and the homelab proxy.
+    account: poindexter
+    default_council: local
+    # Only needed for the homelab LiteLLM virtual key; the subscription seats
+    # authenticate from their own config dirs and need nothing here.
+    #   op read op://<vault>/<item>/<field> > this file's value
+    env_file: ~/.config/llm-council/poindexter.env

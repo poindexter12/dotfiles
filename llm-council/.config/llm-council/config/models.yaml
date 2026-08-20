@@ -1,0 +1,549 @@
+# Logical seat registry. The YAML is the source of truth — no model IDs in code.
+#
+# Model-id verification (2026-08-16, via `codex exec -m <id>` against Joe's
+# ChatGPT account, with fake ids as a control to prove the probe discriminates):
+#   REAL      gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna, gpt-5.5, gpt-5.4
+#   REAL      claude-fable-5, claude-opus-5, claude-sonnet-5 (via `claude -p`;
+#             control id claude-nonexistent-9 was rejected)
+#   REJECTED  gpt-5.3-codex (through the Codex CLI subscription path — it may
+#             still exist on the metered API; the gpt-coder seat falls back)
+#   CONTROL   gpt-9.9-definitely-not-real, banana-model-xyz → both rejected
+# Public catalogs (models.dev) still top out at gpt-5.5 and are simply stale;
+# do not downgrade these ids on catalog evidence alone.
+#
+# seat:
+#   transport: litellm | claude_cli | codex_cli | copilot_cli | gemini_cli | ollama
+#   provider:  informational provider tag (anthropic/openai/gemini/...)
+#   model:     model id as your transport expects it (proxy alias or provider/model)
+#   billing:   metered | subscription | free-tier
+#   role:      frontier | balanced | fast | coding
+#   account:   which credential set this seat speaks with (see ACCOUNTS below)
+#   endpoint:  named entry in `endpoints:` (base_url/api_key_env still override)
+#   env:       extra environment for this seat's subprocess. Rarely needed —
+#              the credential variable is filled in from the account registry.
+#              Names of variables only; never secret values.
+#   env_unset: variables to strip from the subprocess environment
+#   executable: override the CLI binary (absolute path when the name is taken)
+#   fallback:  another seat name to try when this one fails (same account only)
+#   parameters:   default generation parameters (reasoning_effort, max_output_tokens)
+#   restrictions: provider-specific parameter filtering (omit_temperature,
+#                 temperature override, allowed_reasoning_efforts)
+#
+# ----------------------------------------------------------------- ACCOUNTS
+#
+# Every agent CLI relocates its credentials with exactly one variable:
+#
+#   claude   CLAUDE_CONFIG_DIR   <dir> holds .credentials.json
+#   codex    CODEX_HOME          <dir> holds auth.json
+#   copilot  COPILOT_HOME        <dir> holds config.json
+#   gemini   GEMINI_CLI_HOME     a HOME override — creds land in <dir>/.gemini
+#
+# A seat names only WHICH account it speaks as. WHERE that account's logins sit
+# is not written here at all: it comes from the agent-accounts registry,
+# ~/.config/agent-accounts/accounts.d/<account>.conf, the same files the p-*/w-*
+# launchers read. Those paths lived in both places until 2026-08-18, and two
+# copies of a credential path is precisely how a seat ends up billing the wrong
+# subscription while looking perfectly healthy. There is now one copy.
+#
+# Two accounts are seated here:
+#
+#   work        work. Lives under ~/.work/ and holds the metered API keys.
+#   poindexter  personal. Lives under ~/.poindexter/ and is subscription/OAuth.
+#
+# NO seat relies on a default path, and none is inferred from the shell. That is
+# deliberate twice over: mise exports CLAUDE_CONFIG_DIR=~/.claude-poindexter for
+# everything under ~/Code/github.com/poindexter12 — including this repo — so a
+# silent seat would serve whichever tree you were standing in; and ~/.codex holds
+# a PERSONAL login while `codex login status` reports no account identity, so a
+# default there is actively wrong rather than merely vague. A seat whose account
+# is missing from the registry does not fall back — it refuses, and `council
+# doctor --accounts` says which login to create.
+#
+# ~/.claude survives as a symlink to ~/.work/claude, because stow, the GSD
+# config-dir list and settings.json all still reference it. Nothing here uses
+# it. Councils may not mix accounts; `council ask` refuses before calling out.
+
+# Account for every seat that does not name one. The registry is mostly the
+# personal side, so the work seats are the ones that stand out.
+default_account: poindexter
+
+# Named OpenAI-compatible servers. Seats bind by name, so re-pointing a whole
+# fleet of seats is one edit here.
+endpoints:
+
+  homelab-proxy:
+    description: Remote LiteLLM on the homelab — single egress for cloud models.
+    base_url: http://litellm.example.internal:4000
+    api_key_env: LITELLM_API_KEY
+
+  homelab-inference:
+    description: llama-swap directly; the proxy has no client key for it yet.
+    base_url: http://inference.example.internal:8080
+
+seats:
+
+  claude-frontier:
+    transport: litellm
+    provider: anthropic
+    # Pinned id via the proxy's anthropic/* wildcard passthrough. `council
+    # doctor` exact-matches this against GET /v1/models, so if Anthropic's
+    # catalog does not carry it the seat fails at doctor time, not mid-run.
+    model: anthropic/claude-fable-5
+    endpoint: homelab-proxy
+    billing: metered
+    role: frontier
+    # Fable chairman falls back to Sonnet: subscription CLI first, metered API
+    # second — so the default preset still completes without a LiteLLM proxy.
+    # Fable via the CLI subscription before Sonnet: verified 2026-08-16 that
+    # `claude -p --model claude-fable-5` serves canonical claude-fable-5
+    # firstParty, so the chairman degrades in capability order rather than
+    # dropping straight to Sonnet when the proxy has no key.
+    fallback: claude-frontier-subscription
+    capabilities:
+      reasoning: true
+      coding: true
+      tools: true
+    parameters:
+      reasoning_effort: high
+    restrictions:
+      omit_temperature: true
+      omit_top_p: true
+      omit_top_k: true
+    policy:
+      lifecycle: current
+
+  claude-balanced:
+    transport: litellm
+    provider: anthropic
+    model: anthropic/claude-sonnet-5
+    endpoint: homelab-proxy
+    billing: metered
+    role: balanced
+    capabilities:
+      reasoning: true
+      coding: true
+    parameters:
+      reasoning_effort: high
+    restrictions:
+      omit_temperature: true
+      omit_top_p: true
+      omit_top_k: true
+
+  # Subscription-backed Fable. Confirmed available on this account, but note
+  # it consumes plan quota fast: the CLI wraps every request in its own system
+  # prompt and tooling, so a short question still bills tens of thousands of
+  # cached input tokens. Best reserved for the chairman seat, which is exactly
+  # what the council uses it for.
+  claude-frontier-subscription:
+    transport: claude_cli
+    provider: anthropic
+    model: claude-fable-5
+    billing: subscription
+    role: frontier
+    fallback: claude-subscription
+
+  claude-subscription:
+    transport: claude_cli
+    provider: anthropic
+    model: claude-sonnet-5
+    billing: subscription
+    role: balanced
+    fallback: claude-balanced
+    policy:
+      stability: watch
+      note: >
+        Subscription-backed Claude CLI/headless usage is currently supported,
+        but Anthropic has previously proposed changing automated/Agent SDK
+        billing behavior. Keep this transport replaceable.
+
+  gpt-frontier:
+    transport: litellm
+    provider: openai
+    model: openai/gpt-5.6-sol
+    endpoint: homelab-proxy
+    # Pinned ids are unverified until a key reaches the proxy catalog; fall
+    # back to the Codex subscription rather than dropping the seat.
+    fallback: gpt-subscription
+    billing: metered
+    role: frontier
+    parameters:
+      reasoning_effort: high
+    restrictions:
+      allowed_reasoning_efforts: [none, low, medium, high, xhigh, max]
+
+  gpt-balanced:
+    transport: litellm
+    provider: openai
+    model: openai/gpt-5.6-terra
+    endpoint: homelab-proxy
+    billing: metered
+    role: balanced
+    parameters:
+      reasoning_effort: high
+    restrictions:
+      allowed_reasoning_efforts: [none, low, medium, high, xhigh, max]
+
+  gpt-fast:
+    transport: litellm
+    provider: openai
+    model: openai/gpt-5.6-luna
+    endpoint: homelab-proxy
+    # Pinned ids are unverified until a key reaches the proxy catalog; fall
+    # back to the Codex subscription rather than dropping the seat.
+    fallback: gpt-subscription
+    billing: metered
+    role: fast
+    parameters:
+      reasoning_effort: medium
+    restrictions:
+      allowed_reasoning_efforts: [none, low, medium, high, xhigh, max]
+
+  # NOTE: gpt-5.3-codex was rejected via the Codex CLI subscription path in
+  # testing. Unverified on the metered API — the fallback below covers it.
+  gpt-coder:
+    transport: litellm
+    provider: openai
+    model: openai/gpt-5.3-codex
+    endpoint: homelab-proxy
+    # Pinned ids are unverified until a key reaches the proxy catalog; fall
+    # back to the Codex subscription rather than dropping the seat.
+    fallback: gpt-subscription
+    billing: metered
+    role: coding
+    parameters:
+      reasoning_effort: high
+    restrictions:
+      allowed_reasoning_efforts: [low, medium, high, xhigh]
+
+  gpt-subscription:
+    transport: codex_cli
+    provider: openai
+    billing: subscription
+    role: coding
+    fallback: gpt-balanced
+
+  # ------------------------------------------------------- Copilot (personal)
+  #
+  # One GitHub Copilot subscription fronts Anthropic, OpenAI and Google models,
+  # which makes it the cheapest way to seat a third vendor. It bills in premium
+  # requests rather than tokens — the CLI reports no input-token count at all,
+  # so these seats show output tokens only.
+  #
+  # GH_TOKEN/GITHUB_TOKEN outrank the stored login, and this machine exports
+  # both as classic ghp_ PATs, which Copilot rejects outright — so a copilot
+  # seat fails no matter which COPILOT_HOME it names unless they are cleared.
+  # That is now automatic for every copilot seat rather than an env_unset line
+  # each one had to remember; forgetting it was a silent misrouting, not an
+  # error, which makes it the wrong thing to leave to config.
+  copilot-gemini:
+    transport: copilot_cli
+    provider: gemini
+    model: gemini-3.1-pro-preview
+    billing: subscription
+    role: frontier
+
+  copilot-gpt:
+    transport: copilot_cli
+    provider: openai
+    model: gpt-5.4
+    billing: subscription
+    role: balanced
+
+  # ------------------------------------------------------ Gemini CLI (Google)
+  #
+  # Google's own CLI against a personal Google account (Code Assist free tier).
+  # GEMINI_CLI_HOME overrides homedir(), so credentials land one level deeper,
+  # in ~/.poindexter/gemini/.gemini/.
+  #
+  # The binary is pinned by the account's `gemini_bin`, not here:
+  # ~/.local/bin/gemini is a dotfiles shim wrapping Copilot for GSD cross-AI
+  # review, so the real CLI has to be named by path. Which name is contested is
+  # a fact about the machine, so it belongs with the account.
+  # UNREACHABLE since 2026-06-18: Google retired Gemini CLI for individual
+  # accounts (Code Assist for individuals, AI Pro, AI Ultra) and migrated them
+  # to the Antigravity suite. `/auth` now fails with "This client is no longer
+  # supported for Gemini Code Assist for individuals". API-key auth is
+  # unaffected, so setting GEMINI_API_KEY revives this seat -- but that is AI
+  # Studio, a different service from Code Assist, whose free tier may use
+  # prompts to improve Google products.
+  #
+  # Kept rather than deleted, like the other unrouted seats: a seat `council
+  # doctor` reports as unreachable is honest, a silently absent one is not.
+  # Google-model diversity currently comes from copilot-gemini instead.
+  gemini-subscription:
+    transport: gemini_cli
+    provider: gemini
+    model: gemini-3-pro
+    billing: subscription
+    role: frontier
+    restrictions:
+      temperature: 1.0
+
+  # Gemini seats have no route today: the proxy has no google/gemini provider
+  # configured, and there is no wildcard for it. They need a provider-google
+  # credential plus a group_vars entry upstream. Left defined (not deleted) so
+  # `council doctor` reports them as unreachable rather than silently dropping
+  # the council's only non-Anthropic/non-OpenAI diversity.
+  #
+  # Deliberately NO fallback: substituting an Anthropic or OpenAI seat here
+  # would leave the council believing it heard a third opinion when it did
+  # not. A missing member is honest; a disguised duplicate is not.
+  gemini-frontier:
+    transport: litellm
+    provider: gemini
+    model: gemini-3.1-pro-preview
+    billing: metered
+    role: frontier
+    parameters:
+      reasoning_effort: high
+    restrictions:
+      temperature: 1.0
+
+  gemini-balanced:
+    transport: litellm
+    provider: gemini
+    model: gemini-3.7-flash
+    billing: metered
+    role: balanced
+    parameters:
+      reasoning_effort: medium
+    restrictions:
+      temperature: 1.0
+
+  gemini-fast:
+    transport: litellm
+    provider: gemini
+    model: gemini-3.1-flash-lite
+    billing: metered
+    role: fast
+    parameters:
+      reasoning_effort: low
+    restrictions:
+      temperature: 1.0
+
+  # ------------------------------------------------------------- xAI (Grok)
+  #
+  # No route today. The homelab proxy deploys anthropic/* and openai/* wildcard
+  # passthrough only, and there is no provider-xai credential upstream. The seat
+  # names homelab-proxy anyway, so `council doctor` checks the endpoint that
+  # will actually serve it and reports unreachable until the route lands --
+  # same choice as the Gemini seats, and for the same reason.
+  #
+  # To route it: XAI_API_KEY in the litellm deploy template, resolved from
+  # op://<vault>/<item>/<field> to match provider-anthropic and
+  # provider-openai, plus an xai/* wildcard in group_vars. Wildcards let any
+  # virtual key reach any priced model, so mind the council key's max_budget --
+  # this seat is the most expensive thing it would expose.
+  #
+  # Deliberately NO fallback, for the reason the Gemini seats give: falling back
+  # to an Anthropic or OpenAI seat would leave the council believing it heard a
+  # fourth vendor when it did not.
+  #
+  # Ids and capabilities are from the models.dev catalog (2026-08-18), NOT
+  # probed against a live endpoint -- nothing here is verifiable until the route
+  # exists, so treat the pin the way the openai seats treat theirs.
+  # grok-4.6 shipped 2026-08-12: 500k context, $2/$6 per Mtok, and note the
+  # tier -- past 200k context it doubles to $4/$12. Effort runs low..xhigh, with
+  # neither `none` nor `max`. grok-4.3 is the cheaper alternative at $1.25/$2.5
+  # and 1M context, capped at 30k output, if a balanced seat is wanted later.
+  grok-frontier:
+    transport: litellm
+    provider: xai
+    model: xai/grok-4.6
+    endpoint: homelab-proxy
+    billing: metered
+    role: frontier
+    capabilities:
+      reasoning: true
+      coding: true
+      tools: true
+    parameters:
+      reasoning_effort: high
+    restrictions:
+      allowed_reasoning_efforts: [low, medium, high, xhigh]
+
+  # ---------------------------------------------------------------- homelab
+  #
+  # These names are the DEPLOYED client-facing contract of the homelab LiteLLM
+  # proxy (jacaranda-homelab/platform/litellm group_vars). Aliases are bare,
+  # never provider-prefixed, and the contract is additive-only — a rename
+  # upstream breaks these seats, so `council doctor` verifies every seat's
+  # model against GET /v1/models.
+  #
+  # Cloud aliases (claude-sonnet, claude-opus, gpt-5) route through the proxy
+  # but its provider API keys are not loaded yet, so they fail at the provider
+  # hop today. Set LITELLM_BASE_URL + LITELLM_API_KEY and run `council doctor`
+  # to see the current truth.
+
+  homelab-claude-balanced:
+    transport: litellm
+    provider: anthropic
+    model: claude-sonnet
+    endpoint: homelab-proxy
+    billing: metered
+    role: balanced
+    fallback: claude-subscription
+    restrictions:
+      omit_temperature: true
+      omit_top_p: true
+      omit_top_k: true
+
+  homelab-claude-frontier:
+    transport: litellm
+    provider: anthropic
+    model: claude-opus
+    endpoint: homelab-proxy
+    billing: metered
+    role: frontier
+    fallback: homelab-claude-balanced
+    restrictions:
+      omit_temperature: true
+      omit_top_p: true
+      omit_top_k: true
+
+  homelab-gpt:
+    transport: litellm
+    provider: openai
+    model: gpt-5
+    endpoint: homelab-proxy
+    billing: metered
+    role: frontier
+    fallback: gpt-subscription
+
+  # Local models on the inference stack. They share ONE GPU behind llama-swap:
+  # concurrent requests to different models serialize and pay a cold-swap
+  # penalty (worst measured ~31.5s), so they share a concurrency group.
+  # base_url points at the inference server directly because the proxy has no
+  # client key yet; switch to the proxy alias (gpt-oss-local / coder-local)
+  # once a virtual key exists, so spend is attributed per key.
+  local-reasoner:
+    transport: litellm
+    provider: local
+    model: gpt-oss-120b
+    endpoint: homelab-inference
+    billing: free-tier
+    role: balanced
+    concurrency_group: homelab-gpu
+    capabilities:
+      reasoning: true
+    parameters:
+      max_output_tokens: 8192
+
+  local-fast:
+    transport: litellm
+    provider: local
+    model: Laguna-XS-2.1
+    endpoint: homelab-inference
+    billing: free-tier
+    role: fast
+    concurrency_group: homelab-gpu
+    parameters:
+      max_output_tokens: 8192
+
+  # Example Ollama seat — not part of any default council.
+  # local-ollama:
+  #   transport: ollama
+  #   model: qwen3:32b
+  #   base_url: http://localhost:11434
+  #   billing: free-tier
+  #   role: balanced
+
+# Seats sharing a group never exceed the group's simultaneous-request limit.
+concurrency_groups:
+  # One GPU behind llama-swap: parallel requests to different models serialize
+  # anyway and add a model-swap penalty to each.
+  homelab-gpu: 1
+
+# USD per 1M tokens. Tiered entries select the first tier whose
+# max_prompt_tokens covers the request's prompt size; a tier without
+# max_prompt_tokens is the catch-all.
+pricing:
+  gpt-5.6-sol:
+    input: 5.00
+    cached_input: 0.50
+    output: 30.00
+
+  gpt-5.6-terra:
+    input: 2.00
+    cached_input: 0.20
+    output: 12.00
+
+  gpt-5.6-luna:
+    input: 0.20
+    cached_input: 0.02
+    output: 1.20
+
+  gpt-5.3-codex:
+    input: 1.75
+    cached_input: 0.175
+    output: 14.00
+
+  claude-fable-5:
+    input: 10.00
+    cached_input: 1.00
+    output: 50.00
+
+  claude-sonnet-5:
+    input: 2.00
+    cached_input: 0.20
+    output: 10.00
+
+  gemini-3.1-pro-preview:
+    tiers:
+      - max_prompt_tokens: 200000
+        input: 2.00
+        cached_input: 0.20
+        output: 12.00
+      - input: 4.00
+        cached_input: 0.40
+        output: 18.00
+
+  gemini-3.7-flash:
+    effective_until: 2026-12-31
+    input: 0.75
+    cached_input: 0.075
+    output: 3.75
+
+  gemini-3.1-flash-lite:
+    input: 0.25
+    cached_input: 0.025
+    output: 1.50
+
+  # Wildcard-routed pinned ids are priced by LiteLLM's internal map on the
+  # proxy side; these local entries only estimate. `pricing_for` strips one
+  # provider prefix, so an entry under the bare name covers anthropic/<name>.
+  claude-opus-5:
+    input: 5.00
+    cached_input: 0.50
+    output: 25.00
+
+  # Same tier shape as gemini-3.1-pro-preview: past 200k prompt tokens xAI
+  # doubles the rate. cached_input is the catalog's real cache-read price, a
+  # quarter of input rather than the tenth the other entries here happen to
+  # use -- do not "correct" it to 0.20.
+  grok-4.6:
+    tiers:
+      - max_prompt_tokens: 200000
+        input: 2.00
+        cached_input: 0.50
+        output: 6.00
+      - input: 4.00
+        cached_input: 1.00
+        output: 12.00
+
+  # Homelab proxy aliases. Rates mirror the per-token costs configured on the
+  # proxy itself, so local estimates agree with its spend dashboard.
+  claude-sonnet:
+    input: 3.00
+    cached_input: 0.30
+    output: 15.00
+
+  claude-opus:
+    input: 5.00
+    cached_input: 0.50
+    output: 25.00
+
+  gpt-5:
+    input: 1.25
+    cached_input: 0.125
+    output: 10.00
