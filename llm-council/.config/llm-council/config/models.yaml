@@ -142,6 +142,19 @@ seats:
     role: frontier
     fallback: claude-subscription
 
+  # Opus 4.8, by explicit preference over Opus 5, as a SECOND Anthropic
+  # member. The house preset knowingly hears Anthropic twice (Sonnet 5 and
+  # this) — a deliberate exception to the one-vendor-one-voice rule the other
+  # presets keep: different generations argue differently, and the self-vote
+  # diagnostics make any bloc voting visible. The slug is dashed on purpose —
+  # `claude-opus-4.8` (dotted) is misparsed as retired Opus 4.
+  claude-opus-subscription:
+    transport: claude_cli
+    provider: anthropic
+    model: claude-opus-4-8
+    billing: subscription
+    role: frontier
+
   claude-subscription:
     transport: claude_cli
     provider: anthropic
@@ -304,23 +317,28 @@ seats:
   # ------------------------------------------------- Antigravity CLI (Google)
   #
   # The preferred road to Google models for the personal account: Google's
-  # agentic CLI on the personal Google login, free preview billing, no API
-  # key, no Copilot policy toggles in the way. Model ids carry the reasoning
-  # tier (…-high/-medium/-low), so tier is a model choice, not a parameter.
+  # agentic CLI on the personal Google login, no API key, no Copilot policy
+  # toggles in the way. Model ids carry the reasoning tier
+  # (…-high/-medium/-low), so tier is a model choice, not a parameter.
   # Single Google identity per machine — no relocation variable exists — which
   # is safe only while work has no Google account; see the transport docstring.
+  #
+  # billing: subscription, not free-tier — Antigravity launched as a free
+  # preview, but its limits now ride the Google AI plan this account pays
+  # for. These calls consume paid quota exactly like the Claude and Codex
+  # seats consume theirs.
   antigravity-gemini:
     transport: antigravity_cli
     provider: gemini
     model: gemini-3.1-pro-high
-    billing: free-tier
+    billing: subscription
     role: frontier
 
   antigravity-gemini-fast:
     transport: antigravity_cli
     provider: gemini
     model: gemini-3.7-flash-medium
-    billing: free-tier
+    billing: subscription
     role: fast
 
   # Same-vendor fallback only: substituting an Anthropic or OpenAI seat here
@@ -600,6 +618,12 @@ pricing:
     output: 15.00
 
   claude-opus:
+    input: 5.00
+    cached_input: 0.50
+    output: 25.00
+
+  # The dashed CLI slug for Opus 4.8; family rate as claude-opus above.
+  claude-opus-4-8:
     input: 5.00
     cached_input: 0.50
     output: 25.00

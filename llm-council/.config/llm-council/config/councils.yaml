@@ -69,16 +69,23 @@ councils:
   house:
     members:
       - claude-subscription
+      - claude-opus-subscription
       - gpt-subscription
       - antigravity-gemini
       - local-reasoner
+    # Opus 4.8 chairs while the house is under test — steering clear of Fable
+    # spend until the composition settles. To bring Fable back:
+    #   chairman: fable again -> seat: claude-frontier-subscription
+    #   Fable as a MEMBER too  -> add claude-frontier-subscription to members
+    #   and voters (one more Anthropic voice; weigh against the duplicate rule)
     chairman:
-      seat: claude-frontier-subscription
+      seat: claude-opus-subscription
       mode: synthesize
     ranking:
       strategy: peer
       voters:
         - claude-subscription
+        - claude-opus-subscription
         - gpt-subscription
         - antigravity-gemini
         - local-reasoner
