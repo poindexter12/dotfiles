@@ -73,14 +73,21 @@ councils:
       - gpt-subscription
       - antigravity-gemini
       - local-reasoner
-    # Opus 4.8 chairs while the house is under test — steering clear of Fable
-    # spend until the composition settles. To bring Fable back:
-    #   chairman: fable again -> seat: claude-frontier-subscription
-    #   Fable as a MEMBER too  -> add claude-frontier-subscription to members
-    #   and voters (one more Anthropic voice; weigh against the duplicate rule)
+    # Panel chairmanship: one synthesis per provider, blind-judged by the
+    # voters under the same rubric, winner taken verbatim — no single
+    # provider's editorial voice on the final answer, and after the judging
+    # the selection is code. Haiku holds the one job a cheap model can:
+    # a strictly-extractive TL;DR of the winner. `seat` remains the
+    # single-seat chairman for --chairman overrides and resynthesize.
+    # (Fable's return path: swap it into the panel or seat: — one line.)
     chairman:
       seat: claude-opus-subscription
-      mode: synthesize
+      mode: panel
+      panel:
+        - claude-opus-subscription
+        - gpt-subscription
+        - antigravity-gemini
+      summarizer: claude-haiku-subscription
     ranking:
       strategy: peer
       voters:
