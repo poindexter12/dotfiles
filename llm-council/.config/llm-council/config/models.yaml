@@ -218,6 +218,12 @@ seats:
   gpt-subscription:
     transport: codex_cli
     provider: openai
+    # Pinned to what `codex exec` defaults to anyway (banner: "model:
+    # gpt-5.6-sol", verified 2026-08-21). Codex's JSON event stream never
+    # names the model it served, so without this pin the seat's calls have
+    # nothing for pricing to key on and read as unknown-cost. Re-verify the
+    # pin when Codex bumps its default.
+    model: gpt-5.6-sol
     billing: subscription
     role: coding
     fallback: gpt-balanced
