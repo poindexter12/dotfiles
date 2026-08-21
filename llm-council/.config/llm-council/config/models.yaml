@@ -155,6 +155,17 @@ seats:
     billing: subscription
     role: frontier
 
+  # Bench candidate for the chairman question: can the cheap model chair,
+  # given the rubric does the objective work in the RANKING round? Kept out
+  # of every preset until `council bench` says it earns a seat. Dashed slug,
+  # same trap as opus-4-8.
+  claude-haiku-subscription:
+    transport: claude_cli
+    provider: anthropic
+    model: claude-haiku-4-5
+    billing: subscription
+    role: fast
+
   claude-subscription:
     transport: claude_cli
     provider: anthropic
@@ -627,6 +638,11 @@ pricing:
     input: 5.00
     cached_input: 0.50
     output: 25.00
+
+  claude-haiku-4-5:
+    input: 1.00
+    cached_input: 0.10
+    output: 5.00
 
   gpt-5:
     input: 1.25
