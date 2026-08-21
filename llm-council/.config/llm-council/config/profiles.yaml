@@ -25,11 +25,11 @@ profiles:
   poindexter:
     description: Personal — OAuth/subscription CLIs and the homelab proxy.
     account: poindexter
-    # oauth, not local: the homelab proxy is usually down, and a default that
-    # cannot run makes bare `council ask` fail out of the box. oauth runs on
-    # the subscription CLIs alone and picks the proxy seats back up via
-    # fallback the day it returns.
-    default_council: oauth
+    # house: the subscription CLIs plus the homelab GPU. minimum_answers 3
+    # means it still completes away from home with the GPU unreachable, so a
+    # default that can always run — the constraint that used to force oauth
+    # here — no longer costs the fourth voice.
+    default_council: house
     # Only needed for the homelab LiteLLM virtual key; the subscription seats
     # authenticate from their own config dirs and need nothing here.
     #   op read op://Homelab/litellm-prod/clients/council > this file's value

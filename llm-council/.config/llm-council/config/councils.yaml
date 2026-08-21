@@ -59,6 +59,33 @@ rubric:
 councils:
 
   # Uses as little metered API as possible.
+  # Everything the house can seat at once: the three subscription CLIs (one
+  # per vendor), Gemini through Antigravity, and the homelab GPU as a fourth,
+  # unmetered voice. Four members, four vendors' worth of perspective —
+  # gpt-oss-120b is OpenAI-lineage but self-hosted, so it votes without
+  # spending anyone's quota. minimum_answers 3 tolerates one seat down
+  # (typically the GPU when away from home); Fable chairs, as everywhere on
+  # the personal side.
+  house:
+    members:
+      - claude-subscription
+      - gpt-subscription
+      - antigravity-gemini
+      - local-reasoner
+    chairman:
+      seat: claude-frontier-subscription
+      mode: synthesize
+    ranking:
+      strategy: peer
+      voters:
+        - claude-subscription
+        - gpt-subscription
+        - antigravity-gemini
+        - local-reasoner
+    thresholds:
+      minimum_answers: 3
+      minimum_rankers: 2
+
   subscription:
     members:
       - claude-subscription
