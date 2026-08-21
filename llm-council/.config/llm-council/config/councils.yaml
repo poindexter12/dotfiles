@@ -178,11 +178,15 @@ councils:
   # Gemini arrives through Copilot rather than Google's own CLI because Google
   # retired that CLI for individual accounts on 2026-06-18. The model is still
   # Gemini, which is what vendor diversity actually requires.
+  # The Google voice is Antigravity by preference: free preview on the
+  # personal Google login, and immune to the Copilot per-model policy
+  # toggles that keep copilot-gemini dark until enabled account-side.
+  # copilot-gemini stays defined as the bench alternative.
   oauth:
     members:
       - claude-subscription
       - gpt-subscription
-      - copilot-gemini
+      - antigravity-gemini
     chairman:
       seat: claude-frontier-subscription
       mode: synthesize
@@ -191,7 +195,7 @@ councils:
       voters:
         - claude-subscription
         - gpt-subscription
-        - copilot-gemini
+        - antigravity-gemini
     thresholds:
       minimum_answers: 2
       minimum_rankers: 2
