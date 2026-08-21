@@ -295,15 +295,39 @@ seats:
   # `council doctor` reports them as unreachable rather than silently dropping
   # the council's only non-Anthropic/non-OpenAI diversity.
   #
-  # Deliberately NO fallback: substituting an Anthropic or OpenAI seat here
+  # ------------------------------------------------- Antigravity CLI (Google)
+  #
+  # The preferred road to Google models for the personal account: Google's
+  # agentic CLI on the personal Google login, free preview billing, no API
+  # key, no Copilot policy toggles in the way. Model ids carry the reasoning
+  # tier (…-high/-medium/-low), so tier is a model choice, not a parameter.
+  # Single Google identity per machine — no relocation variable exists — which
+  # is safe only while work has no Google account; see the transport docstring.
+  antigravity-gemini:
+    transport: antigravity_cli
+    provider: gemini
+    model: gemini-3.1-pro-high
+    billing: free-tier
+    role: frontier
+
+  antigravity-gemini-fast:
+    transport: antigravity_cli
+    provider: gemini
+    model: gemini-3.7-flash-medium
+    billing: free-tier
+    role: fast
+
+  # Same-vendor fallback only: substituting an Anthropic or OpenAI seat here
   # would leave the council believing it heard a third opinion when it did
-  # not. A missing member is honest; a disguised duplicate is not.
+  # not. Antigravity IS Google, so falling back to it keeps the third voice
+  # honest — unlike the cross-vendor fallback these seats still refuse.
   gemini-frontier:
     transport: litellm
     provider: gemini
     model: gemini-3.1-pro-preview
     billing: metered
     role: frontier
+    fallback: antigravity-gemini
     parameters:
       reasoning_effort: high
     restrictions:
@@ -315,6 +339,7 @@ seats:
     model: gemini-3.7-flash
     billing: metered
     role: balanced
+    fallback: antigravity-gemini-fast
     parameters:
       reasoning_effort: medium
     restrictions:
@@ -326,6 +351,7 @@ seats:
     model: gemini-3.1-flash-lite
     billing: metered
     role: fast
+    fallback: antigravity-gemini-fast
     parameters:
       reasoning_effort: low
     restrictions:
@@ -509,6 +535,25 @@ pricing:
         output: 18.00
 
   gemini-3.7-flash:
+    effective_until: 2026-12-31
+    input: 0.75
+    cached_input: 0.075
+    output: 3.75
+
+  # Antigravity's tiered ids, priced as the base models they run — the tier
+  # suffix changes reasoning effort, not the per-token rate. Free-tier seats
+  # never bill these; they exist so equivalent-cost stays known, not unknown.
+  gemini-3.1-pro-high:
+    tiers:
+      - max_prompt_tokens: 200000
+        input: 2.00
+        cached_input: 0.20
+        output: 12.00
+      - input: 4.00
+        cached_input: 0.40
+        output: 18.00
+
+  gemini-3.7-flash-medium:
     effective_until: 2026-12-31
     input: 0.75
     cached_input: 0.075
