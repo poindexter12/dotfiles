@@ -1,0 +1,105 @@
+#!/bin/sh
+# Point a project's opencode at the homelab inference stack.
+#
+#   opencode-local [dir]     write/merge opencode.json in dir (default: cwd)
+#
+# Writes a `homelab` provider (llama-swap, OpenAI-compatible) into the
+# project's opencode.json and sets it as the default model. Idempotent: an
+# existing file is MERGED, never clobbered — keys you already set win, and a
+# file this script cannot parse is refused rather than mangled.
+#
+# Lives in poindexter12/dotfiles because the endpoint is personal infra; the
+# per-project file it writes is yours to commit or ignore per project.
+#
+# model AND small_model point at the SAME model on purpose: the homelab GPU is
+# single and llama-swap serializes, paying a cold-swap penalty (~30s measured)
+# whenever the requested model differs from the loaded one. Titles come from
+# small_model, so splitting them across two models would swap twice per
+# session. Laguna stays in the picker for deliberate use; it is not wired to
+# anything automatic.
+
+set -eu
+
+ENDPOINT="${OPENCODE_LOCAL_ENDPOINT:-http://prod.app.inference.mgmt.home.arpa:8080}"
+DEFAULT_MODEL="${OPENCODE_LOCAL_MODEL:-gpt-oss-120b}"
+# Models the endpoint serves that are not for coding sessions. ha-voice is
+# home-assistant's; listing it in a code tool's picker is noise at best.
+EXCLUDE="ha-voice"
+
+dir="${1:-$PWD}"
+[ -d "$dir" ] || { echo "opencode-local: '$dir' is not a directory" >&2; exit 1; }
+target="$dir/opencode.json"
+
+# Live model list, so the config matches what the endpoint actually serves.
+# Unreachable is not fatal — the laptop may be off the home network — but the
+# fallback is the known pair, and says so.
+models="$(curl -sf --max-time 5 "$ENDPOINT/v1/models" 2>/dev/null |
+  python3 -c 'import json,sys; [print(m["id"]) for m in json.load(sys.stdin)["data"]]' 2>/dev/null)" || models=''
+if [ -z "$models" ]; then
+  echo "opencode-local: $ENDPOINT unreachable; using known models" >&2
+  models="gpt-oss-120b
+Laguna-XS-2.1"
+fi
+
+filtered=''
+for m in $models; do
+  skip=''
+  for x in $EXCLUDE; do [ "$m" = "$x" ] && skip=1; done
+  [ -n "$skip" ] || filtered="$filtered $m"
+done
+
+case " $filtered " in
+  *" $DEFAULT_MODEL "*) ;;
+  *) echo "opencode-local: default model '$DEFAULT_MODEL' is not among:$filtered" >&2; exit 1 ;;
+esac
+
+MODELS="$filtered" ENDPOINT="$ENDPOINT" DEFAULT_MODEL="$DEFAULT_MODEL" TARGET="$target" python3 <<'PY'
+import json, os, sys
+
+target = os.environ["TARGET"]
+endpoint = os.environ["ENDPOINT"]
+default = os.environ["DEFAULT_MODEL"]
+models = os.environ["MODELS"].split()
+
+cfg, existed = {}, os.path.exists(target)
+if existed:
+    try:
+        cfg = json.load(open(target))
+    except Exception as e:
+        sys.exit(f"opencode-local: {target} exists but does not parse ({e}); "
+                 "fix or remove it yourself — refusing to rewrite a file I cannot read")
+
+changed = []
+prov = cfg.setdefault("provider", {})
+homelab = prov.setdefault("homelab", {})
+want = {
+    "npm": "@ai-sdk/openai-compatible",
+    "name": "Homelab (llama-swap)",
+    "options": {"baseURL": f"{endpoint}/v1"},
+}
+for k, v in want.items():
+    if homelab.get(k) != v:
+        homelab[k] = v
+        changed.append(f"provider.homelab.{k}")
+hm = homelab.setdefault("models", {})
+for m in models:
+    if m not in hm:
+        hm[m] = {}
+        changed.append(f"provider.homelab.models.{m}")
+for key in ("model", "small_model"):
+    if key not in cfg:
+        cfg[key] = f"homelab/{default}"
+        changed.append(key)
+cfg.setdefault("$schema", "https://opencode.ai/config.json")
+
+if changed:
+    with open(target, "w") as f:
+        json.dump(cfg, f, indent=2)
+        f.write("\n")
+    verb = "updated" if existed else "created"
+    print(f"{verb} {target}")
+    for c in changed:
+        print(f"  + {c}")
+else:
+    print(f"{target} already current; nothing to do")
+PY
