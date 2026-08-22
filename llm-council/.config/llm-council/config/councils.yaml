@@ -96,6 +96,17 @@ councils:
         - gpt-subscription
         - antigravity-gemini
         - local-reasoner
+    # Round 3.5, fired only when the blind ranking shows real disagreement
+    # (the default trigger directives): three frontier voices argue over the
+    # anonymized candidates, two turns each under one budget, then everyone
+    # re-votes blind. Consensus questions never pay this tax.
+    debate:
+      debaters:
+        - claude-opus-subscription
+        - gpt-subscription
+        - antigravity-gemini
+      max_turns: 2
+      max_output_tokens: 800
     thresholds:
       minimum_answers: 3
       minimum_rankers: 2
