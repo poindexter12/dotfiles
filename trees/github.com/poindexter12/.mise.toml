@@ -19,6 +19,7 @@ COPILOT_HOME = "/Users/joese/.poindexter/copilot"
 # OpenCode's account-specific provider overlay. The file is stowed by the
 # dotfiles opencode package at ~/.config/opencode/.
 OPENCODE_CONFIG = "/Users/joese/.config/opencode/config.poindexter.json"
+OPENCODE_CONFIG_DIR = "/Users/joese/.config/opencode-poindexter"
 LITELLM_BASE_URL = "http://litellm.example.internal:4000/v1"
 
 # opencode is deliberately absent. Its lever is XDG_DATA_HOME, which is not its

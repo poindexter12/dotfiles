@@ -51,6 +51,10 @@ launchers and check for missing tools or broken symlinks.
 Set `MISE_ENV=poindexter` before starting the shell (or use the existing
 account selector) so mise activation uses `~/.poindexter/mise/shims`.
 
+Personal OpenCode commands and plugins use `~/.config/opencode-poindexter`; the
+work OpenCode instance does not load them. The council installer must run with
+the personal profile active.
+
 Google Antigravity's current terminal client is provisioned as `antigravity`.
 Its `p-antigravity` launcher is explicit but cannot isolate credentials because
 Antigravity currently uses shared credentials.
