@@ -1,0 +1,20 @@
+#!/bin/sh
+# Install the personal mise profile, then refresh and validate account wrappers.
+
+set -eu
+
+MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.poindexter/mise}"
+export MISE_DATA_DIR
+
+command -v mise >/dev/null 2>&1 || {
+  echo 'p-agent-setup: mise is required on PATH' >&2
+  exit 1
+}
+command -v account-cli >/dev/null 2>&1 || {
+  echo 'p-agent-setup: account-cli is required on PATH' >&2
+  exit 1
+}
+
+echo "Installing personal mise tools in $MISE_DATA_DIR"
+mise -E poindexter install
+account-cli setup --prune

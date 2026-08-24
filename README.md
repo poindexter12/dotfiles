@@ -8,11 +8,15 @@ machine can have either, both, or one without the other.
 
 | Path | Stows to | Purpose |
 |---|---|---|
-| `mise/.config/mise/config.poindexter.toml` | `~/.config/mise/` | Personal agent-CLI accounts, activated with `MISE_ENV=poindexter` |
+| `mise/.config/mise/config.poindexter.toml` | `~/.config/mise/` | Personal mise profile and isolated agent-CLI toolchain |
+| `opencode/.config/opencode/config.poindexter.json` | `~/.config/opencode/` | Personal OpenCode provider routing overlay |
+| `zsh-base/.config/zsh/` | `~/.config/zsh/` | Personal/base Zsh root for multi-root runtime composition |
 | `trees/github.com/poindexter12/.mise.toml` | *symlinked manually* | Same accounts, selected automatically by directory |
 
 ```sh
 stow -t ~ mise
+stow -t ~ opencode
+stow -t ~ zsh-base
 # --no-folding: ~/.config/llm-council/config/ collects this repo's base files
 # plus work-org/dotfiles' conf.d/work.yaml, so the dir must stay real.
 stow -t ~ --no-folding llm-council
@@ -27,8 +31,44 @@ stow's target root.
 
 - `poindexter12/agent-accounts` — the `p-*`/`w-*` launchers and the per-CLI
   trap table. Logic, shared by both identities.
-- `work-org/dotfiles` — work identity, plus the shared shell/mise/Claude
-  configuration.
+- `work-org/dotfiles` — work identity, plus the Zsh bootstrap and work root.
+
+## Agent CLIs
+
+The personal mise profile provisions an isolated toolchain under
+`~/.poindexter/mise`:
+
+- `opencode`
+- `claude`
+- `antigravity`
+- `codex`
+- `copilot`
+
+`agent-accounts` provides the account-specific `p-*` launchers. Run
+`p-agent-setup` after installing or changing the profile to refresh the
+launchers and check for missing tools or broken symlinks.
+
+Set `MISE_ENV=poindexter` before starting the shell (or use the existing
+account selector) so mise activation uses `~/.poindexter/mise/shims`.
+
+Google Antigravity's current terminal client is provisioned as `antigravity`.
+Its `p-antigravity` launcher is explicit but cannot isolate credentials because
+Antigravity currently uses shared credentials.
+
+## Zsh Multi-Root Semantics
+
+The active shell bootstrap lives in `work-org/dotfiles`, but the personal/base
+Zsh root lives here under `zsh-base/.config/zsh/`.
+
+See `zsh-base/.config/zsh/README.md` for the root contract and ownership ranges.
+
+- `conf.d/` fragments are additive across all enabled roots.
+- Fragment names must use `NN-name.zsh` and are sourced in one merged global
+  filename order.
+- Duplicate numeric prefixes across enabled roots are lint errors.
+- `functions/` and `completions/` use normal Zsh `fpath` precedence:
+  machine-local > work > personal > system.
+- Machine-local overrides live outside git at `~/.config/zsh-local/`.
 
 ### Secrets
 

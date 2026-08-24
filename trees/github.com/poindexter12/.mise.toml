@@ -7,15 +7,19 @@ _.file = { path = ".secrets.toml", redact = true }
 # place that names this account (accounts.d/poindexter.conf, the global
 # config.poindexter.toml) uses this spelling; matching it keeps one credential.
 CLAUDE_CONFIG_DIR = "/Users/joese/.poindexter/claude"
+MISE_DATA_DIR = "/Users/joese/.poindexter/mise"
 
 # The other agent CLIs, each of which relocates its credentials with exactly
 # one variable. Named explicitly rather than left to defaults: mise configs do
 # not unset each other, so a shell walking in from the sibling work-com/ tree
 # would otherwise keep pointing at the work accounts.
-#   GEMINI_CLI_HOME overrides homedir(), so its creds nest at <dir>/.gemini/
 CODEX_HOME = "/Users/joese/.poindexter/codex"
 COPILOT_HOME = "/Users/joese/.poindexter/copilot"
-GEMINI_CLI_HOME = "/Users/joese/.poindexter/gemini"
+
+# OpenCode's account-specific provider overlay. The file is stowed by the
+# dotfiles opencode package at ~/.config/opencode/.
+OPENCODE_CONFIG = "/Users/joese/.config/opencode/config.poindexter.json"
+LITELLM_BASE_URL = "http://litellm.example.internal:4000/v1"
 
 # opencode is deliberately absent. Its lever is XDG_DATA_HOME, which is not its
 # own variable but everyone's -- exporting it for a whole tree points mise at an

@@ -1,0 +1,2 @@
+zellij kill-session dogfood 2>/dev/null
+zellij delete-session dogfood 2>/dev/null
