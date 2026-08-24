@@ -3,15 +3,27 @@
 # Deliberately knows nothing about any other account: it is a drop-in that a
 # personal dotfiles repo can stow without the work repo ever referencing it.
 #
-# Every agent CLI relocates its credentials with exactly one variable. Three
+# Every account-aware agent CLI relocates its credentials with exactly one variable. Three
 # have a trap worth knowing:
-#   GEMINI_CLI_HOME overrides homedir(), so creds nest at <dir>/.gemini/
 #   COPILOT_HOME only records WHICH account; the token is in the Keychain, and
 #     GH_TOKEN/GITHUB_TOKEN outrank it (mise cannot unset -- use p-copilot)
 #   codex login status reports no account identity, so each account needs a
 #     distinct home and a missing one must be allowed to fail
 [env]
+# Personal mise state and tool installs are isolated from the shared/work
+# toolchain. The mise executable itself remains shared.
+MISE_DATA_DIR      = "{{env.HOME}}/.poindexter/mise"
+NODE_PATH          = "{{env.HOME}}/.poindexter/mise/installs/npm-typescript/latest/lib/node_modules"
+OPENCODE_CONFIG    = "{{env.HOME}}/.config/opencode/config.poindexter.json"
 CLAUDE_CONFIG_DIR = "{{env.HOME}}/.poindexter/claude"
 CODEX_HOME        = "{{env.HOME}}/.poindexter/codex"
 COPILOT_HOME      = "{{env.HOME}}/.poindexter/copilot"
-GEMINI_CLI_HOME   = "{{env.HOME}}/.poindexter/gemini"
+
+[tools]
+# Keep the agent CLIs available through mise. Authentication and account
+# selection remain runtime concerns, not tool-installation concerns.
+"aqua:anomalyco/opencode" = "latest"
+"aqua:anthropics/claude-code" = "latest"
+"aqua:openai/codex" = "latest"
+"aqua:github/copilot-cli" = "latest"
+"aqua:google-antigravity/antigravity-cli" = "latest"

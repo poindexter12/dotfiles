@@ -1,0 +1,5 @@
+if (( $# == 0 )); then
+  sudo lsof -iTCP -sTCP:LISTEN -n -P
+elif (( $# == 1 )); then
+  sudo lsof -iTCP -sTCP:LISTEN -n -P | grep -i --color "$1"
+fi
