@@ -40,7 +40,7 @@ A PR is **converged** when ALL hold on the current head SHA:
 
 ## Behavior
 
-Load the `pr-respond` skill before starting — it is the per-iteration fix+reply+resolve engine; this command supplies the loop around it. (GitHub-only.)
+Load the `p-pr-respond` skill before starting — it is the per-iteration fix+reply+resolve engine; this command supplies the loop around it. (GitHub-only.)
 
 ### Phase 0 — Resolve target & pre-flight
 
@@ -58,7 +58,7 @@ Each iteration:
 4. **Wait** for the reviewer's review to land on the current head SHA (up to `--ci-timeout`). Timeout / reviewer never responds → blocked.
 5. **Collect**: CI conclusions, unresolved threads (`isResolved == false`, including outdated), open attributable alerts.
 6. **Converged?** (all three criteria) → return `converged`.
-7. **Else fix** per `--fix-policy` using `pr-respond`: change code, run `--verify` if set, commit. Push back ONLY when a fix would violate a LOCKED decision, a documented invariant, a `specs/` contract, or weaken a security control — on pushback, reply with rationale, do **not** resolve the thread, treat as a block. Reply to fixed threads only **after** the push lands, then resolve. Loop.
+7. **Else fix** per `--fix-policy` using `p-pr-respond`: change code, run `--verify` if set, commit. Push back ONLY when a fix would violate a LOCKED decision, a documented invariant, a `specs/` contract, or weaken a security control — on pushback, reply with rationale, do **not** resolve the thread, treat as a block. Reply to fixed threads only **after** the push lands, then resolve. Loop.
 
 ### Phase 2 — Resolution
 
@@ -93,4 +93,4 @@ reason:   <one line>        # set when not converged
 
 ## Rationale
 
-A command, not a skill, because it force-pushes commits and writes review replies — irreversible, outward-facing actions that must never auto-fire on context detection. Distinct from `/pr-address-feedback` (a human-in-the-loop **single snapshot** pass): this is the autonomous **loop** around that pass, gated on CI rollup and a fresh AI-reviewer verdict per iteration. Both share the `pr-respond` engine; only the control flow differs. The verify gate is CI rather than a hardcoded toolchain so the command is stack-agnostic and redistributable.
+A command, not a skill, because it force-pushes commits and writes review replies — irreversible, outward-facing actions that must never auto-fire on context detection. Distinct from `/pr-address-feedback` (a human-in-the-loop **single snapshot** pass): this is the autonomous **loop** around that pass, gated on CI rollup and a fresh AI-reviewer verdict per iteration. Both share the `p-pr-respond` engine; only the control flow differs. The verify gate is CI rather than a hardcoded toolchain so the command is stack-agnostic and redistributable.

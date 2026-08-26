@@ -25,7 +25,7 @@ Analyze unresolved PR review comments, discuss each with the engineer, then exec
 
 ## Behavior
 
-Load the `pr-respond` skill and its reference files before proceeding. (GitHub-only.)
+Load the `p-pr-respond` skill and its reference files before proceeding. (GitHub-only.)
 
 ### Resume detection
 
@@ -43,7 +43,7 @@ This phase has no side effects. No replies are sent, no code is changed, no thre
 
 #### 1.1 Resolve the PR
 
-Load `skills/pr-respond/references/github-pr.md`. (GitHub only — `gh` CLI authenticated with repo scope.)
+Load `skills/p-pr-respond/references/github-pr.md`. (GitHub only — `gh` CLI authenticated with repo scope.)
 
 Resolve the PR number:
 - If `$ARGUMENTS` contains `--pr` with a URL, extract the PR number
@@ -52,7 +52,7 @@ Resolve the PR number:
 
 #### 1.2 Fetch unresolved threads
 
-Use the GraphQL query from `skills/pr-respond/references/github-pr.md` to fetch all review threads.
+Use the GraphQL query from `skills/p-pr-respond/references/github-pr.md` to fetch all review threads.
 
 Filter to unresolved, non-outdated threads only.
 
@@ -62,7 +62,7 @@ Display: "Found N unresolved comments on PR #NUMBER (TITLE)"
 
 #### 1.3 Classify commenters
 
-For each thread's author, classify as bot or human using `skills/pr-respond/references/bot-detection.md`.
+For each thread's author, classify as bot or human using `skills/p-pr-respond/references/bot-detection.md`.
 
 Display classification summary:
 ```
@@ -120,7 +120,7 @@ If `--auto` IS set, use the analysis recommendation without pausing. Treat uncer
 
 #### 1.5 Write plan
 
-Write `.pr-address-plan.json` to the repo working directory using the schema from `skills/pr-respond/references/plan-format.md`.
+Write `.pr-address-plan.json` to the repo working directory using the schema from `skills/p-pr-respond/references/plan-format.md`.
 
 Display summary before proceeding:
 ```
