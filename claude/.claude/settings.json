@@ -1,0 +1,264 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "includeCoAuthoredBy": false,
+  "permissions": {
+    "allow": [
+      "Bash(npx gsd-core *)",
+      "Read(.planning/*)",
+      "Read(STATE.md)",
+      "Edit(.planning/*)",
+      "Edit(STATE.md)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(.secrets)"
+    ]
+  },
+  "model": "fable",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-check-update.js\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"/Users/joese/.claude-poindexter/hooks/gsd-session-state.sh\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-context-monitor.js\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-read-injection-scanner.js\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"/Users/joese/.claude-poindexter/hooks/gsd-graphify-update.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"/Users/joese/.claude-poindexter/hooks/gsd-phase-boundary.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-prompt-guard.js\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-read-guard.js\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-workflow-guard.js\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-worktree-path-guard.js\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"/Users/joese/.claude-poindexter/hooks/gsd-validate-commit.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-agent-isolation-guard.js\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-write-guard.js\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-context-monitor.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-context-monitor.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-context-monitor.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "FileChanged": [
+      {
+        "matcher": "config.json",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-config-reload.js\"",
+            "timeout": 8
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "\"/Users/joese/.local/share/mise/shims/baude\" statusline --wrap '\"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-statusline.js\"' 2>/dev/null || \"/Users/joese/.local/share/mise/shims/node\" \"/Users/joese/.claude-poindexter/hooks/gsd-statusline.js\""
+  },
+  "enabledPlugins": {
+    "gopls-lsp@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "feature-dev@claude-plugins-official": true,
+    "atomic-agents@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "claude-code-setup@claude-plugins-official": true,
+    "commit-commands@claude-plugins-official": true,
+    "pr-review-toolkit@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true,
+    "agent-sdk-dev@claude-plugins-official": true,
+    "plugin-dev@claude-plugins-official": true,
+    "hookify@claude-plugins-official": true,
+    "remember@claude-plugins-official": true,
+    "rust-analyzer-lsp@claude-plugins-official": true,
+    "huggingface-skills@claude-plugins-official": true,
+    "imessage@claude-plugins-official": true,
+    "cloudflare@claude-plugins-official": true,
+    "circleback@claude-plugins-official": true,
+    "terraform@claude-plugins-official": true,
+    "registry@jacaranda-inventory": true,
+    "unraid-mcp@unraid-mcp": true,
+    "llm-council@llm-council": true
+  },
+  "extraKnownMarketplaces": {
+    "jacaranda-inventory": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/joese/Code/github.com/poindexter12/jacaranda-inventory"
+      }
+    },
+    "unraid-mcp": {
+      "source": {
+        "source": "github",
+        "repo": "jmagar/unraid-mcp"
+      }
+    },
+    "llm-council": {
+      "source": {
+        "source": "github",
+        "repo": "poindexter12/llm-council"
+      }
+    }
+  },
+  "pluginConfigs": {
+    "unraid-mcp@unraid-mcp": {
+      "options": {
+        "unraid_verify_ssl": "false",
+        "unraid_allow_insecure_tls": true
+      }
+    }
+  },
+  "tui": "fullscreen",
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "dark-daltonized",
+  "switchModelsOnFlag": true,
+  "agentPushNotifEnabled": true
+}
