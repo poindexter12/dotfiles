@@ -1,0 +1,19 @@
+# Run the prerelease baude pinned in
+# ~/Code/github.com/poindexter12/.baude-prerelease/.mise.toml, from the current
+# directory (mise -C only steers config resolution; the TUI still opens cwd).
+# baude finds bauded next to its own binary, so the prerelease daemon comes
+# from the same install dir, never the stable shim.
+local pin_dir="$HOME/Code/github.com/poindexter12/.baude-prerelease"
+local tool="github:poindexter12/baude"
+local install_dir
+
+install_dir=$(mise -C "$pin_dir" where "$tool" 2>/dev/null) || {
+  mise -C "$pin_dir" install "$tool" || return 1
+  install_dir=$(mise -C "$pin_dir" where "$tool") || return 1
+}
+
+# Separate workspace so beta state (schema v3) never migrates the state files
+# the stable baude reads. Override by exporting BAUDE_WORKSPACE first.
+export BAUDE_WORKSPACE="${BAUDE_WORKSPACE:-prerelease}"
+
+"$install_dir/baude" "$@"
