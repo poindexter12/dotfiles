@@ -1,0 +1,7 @@
+[user]
+    name = Joe Seymour
+    email = poindexter12@gmail.com
+
+# Route ordinary GitHub SSH URLs through the personal 1Password SSH host.
+[url "git@personal-github:"]
+    insteadOf = git@github.com:

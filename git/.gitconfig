@@ -1,0 +1,64 @@
+[include]
+    path = ~/.gitconfig.aliases
+    path = ~/.gitconfig.local
+
+[includeIf "gitdir:~/src/work/"]
+    path = ~/.gitconfig-work
+
+[includeIf "gitdir:~/src/home/"]
+    path = ~/.gitconfig-home
+
+# Obsidian vault: its own clone at ~/Documents/Obsidian, deliberately outside
+# every source tree, so neither rule above covers it. Scoped to this one
+# directory on purpose -- the rest of ~/Documents keeps the default identity.
+[includeIf "gitdir:~/Documents/Obsidian/"]
+    path = ~/.gitconfig-home
+
+# Remove after the existing personal repositories have moved to ~/src/home.
+[includeIf "gitdir:~/Code/github.com/poindexter12/"]
+    path = ~/.gitconfig-home
+
+[color]
+    diff = auto
+    status = auto
+    branch = auto
+    ui = true
+
+[core]
+    editor = code --wait
+    excludesfile = ~/.gitignore.global
+
+[init]
+    defaultBranch = main
+
+[push]
+    default = simple
+    autoSetupRemote = true
+
+[pull]
+    rebase = true
+
+[rebase]
+    autostash = true
+    autosquash = true
+
+[merge]
+    conflictStyle = diff3
+
+[rerere]
+    enabled = true
+
+[pager]
+    branch = false
+
+[branch]
+    autoSetupMerge = simple
+
+[difftool]
+    prompt = false
+
+[filter "lfs"]
+    clean = git-lfs clean -- %f
+    smudge = git-lfs smudge -- %f
+    process = git-lfs filter-process
+    required = true

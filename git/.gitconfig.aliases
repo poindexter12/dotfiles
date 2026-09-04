@@ -1,15 +1,3 @@
-#
-# Include this in your own .gitconfig by using the
-# [include] directive with the path to this file
-#
-# [include]
-#    path = ~/.gitconfig.aliases
-#
-# If you don't have any existing includes, you can add this via the following command
-# 
-#   git config --global include.path ~/.gitconfig.aliases
-#
-
 [alias]
     abort = rebase --abort
     aliases = "!git config -l | grep ^alias\\. | cut -c 7-"
