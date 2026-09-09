@@ -245,7 +245,7 @@
     "registry@jacaranda-inventory": true,
     "unraid-mcp@unraid-mcp": true,
     "llm-council@llm-council": true,
-    "model-gateway@eigenwise-toolshed": true
+    "model-gateway@loadout": true
   },
   "extraKnownMarketplaces": {
     "jacaranda-inventory": {
@@ -266,10 +266,10 @@
         "repo": "poindexter12/llm-council"
       }
     },
-    "eigenwise-toolshed": {
+    "loadout": {
       "source": {
         "source": "github",
-        "repo": "poindexter12/eigenwise-toolshed"
+        "repo": "poindexter12/loadout"
       }
     }
   },
