@@ -1,0 +1,5 @@
+# Baude with every Claude session routed through claudex — Claude Code on the
+# ChatGPT subscription via claude-code-proxy (127.0.0.1:18765). Carries the
+# same flags as config.json's claude_cmd, because BAUDE_CLAUDE_CMD REPLACES
+# claude_cmd rather than augmenting it. A caller-set BAUDE_CLAUDE_CMD wins.
+BAUDE_CLAUDE_CMD="${BAUDE_CLAUDE_CMD:-claudex --dangerously-skip-permissions}" baude "$@"
