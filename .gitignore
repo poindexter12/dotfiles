@@ -3,8 +3,6 @@
 .secrets.toml
 **/.secrets.toml
 
-git/gitconfig.local.symlink
-
 # Windows image file caches
 Thumbs.db
 ehthumbs.db

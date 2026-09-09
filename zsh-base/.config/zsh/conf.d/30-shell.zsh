@@ -8,7 +8,9 @@ setopt EXTENDED_HISTORY
 
 ulimit -n 4096 2>/dev/null
 
-command -v just >/dev/null 2>&1 && eval "$(just --completions zsh)"
+if (( ${+functions[compdef]} )) && command -v just >/dev/null 2>&1; then
+  eval "$(just --completions zsh)"
+fi
 
 ASYNCAPI_AC_ZSH_SETUP_PATH="$HOME/Library/Caches/@asyncapi/cli/autocomplete/zsh_setup"
 [[ -f "$ASYNCAPI_AC_ZSH_SETUP_PATH" ]] && source "$ASYNCAPI_AC_ZSH_SETUP_PATH"

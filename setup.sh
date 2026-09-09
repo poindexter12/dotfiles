@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOTFILES="$(cd "$(dirname "$0")" && pwd)"
+MACHINE="${MACHINE:-$(hostname -s)}"
+MANIFEST="$DOTFILES/machines/$MACHINE.txt"
+
+if ! command -v stow >/dev/null 2>&1; then
+  printf 'GNU Stow is required but was not found in PATH.\n' >&2
+  exit 1
+fi
+
+mkdir -p "$HOME/src/work" "$HOME/src/home" "$HOME/src/scratch"
+mkdir -p "$HOME/.config" "$HOME/.ssh"
+chmod 700 "$HOME/.ssh"
+
+if [[ ! -f "$MANIFEST" ]]; then
+  printf "No manifest for machine '%s' at %s\n" "$MACHINE" "$MANIFEST" >&2
+  printf 'Available manifests:\n' >&2
+  for manifest in "$DOTFILES"/machines/*.txt; do
+    [[ -e "$manifest" ]] || continue
+    printf '  %s\n' "$(basename "$manifest" .txt)" >&2
+  done
+  exit 1
+fi
+
+while IFS= read -r pkg || [[ -n "$pkg" ]]; do
+  [[ -z "$pkg" || "$pkg" == \#* ]] && continue
+  if [[ ! -d "$DOTFILES/$pkg" ]]; then
+    printf "Manifest package does not exist: %s\n" "$pkg" >&2
+    exit 1
+  fi
+  stow --dir="$DOTFILES" --target="$HOME" --no-folding "$pkg"
+  printf 'stowed: %s\n' "$pkg"
+done < "$MANIFEST"

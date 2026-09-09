@@ -16,7 +16,7 @@
 #
 # A natural place to set $COUNCIL_PROFILE is the per-tree mise config that
 # already selects your Claude account:
-#   ~/Code/github.com/poindexter12/.mise.toml  ->  COUNCIL_PROFILE = "poindexter"
+#   ~/src/home/github.com/poindexter12/.mise.toml  ->  COUNCIL_PROFILE = "poindexter"
 
 default: poindexter
 

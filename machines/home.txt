@@ -1,0 +1,10 @@
+# Generic personal-only machine. Invoke with MACHINE=home ./setup.sh.
+git
+git-home
+agent-accounts
+bin
+llm-council
+mise
+opencode
+zsh-base
+zsh-shell

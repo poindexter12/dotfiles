@@ -38,5 +38,14 @@
         }
       }
     }
+  },
+  "mcp": {
+    "obsidian": {
+      "type": "local",
+      "command": [
+        "obsidian-mcp"
+      ],
+      "enabled": true
+    }
   }
 }

@@ -30,7 +30,7 @@ LITELLM_BASE_URL = "http://litellm.example.internal:4000/v1"
 
 # Personal identity for everything under poindexter12/.
 #
-# Belt to the ~/.gitconfig `includeIf gitdir:~/Code/github.com/poindexter12/`
+# Belt to the ~/.gitconfig `includeIf gitdir:~/src/home/`
 # braces, not a replacement for it — keep both.
 #
 # The parent ../.mise.toml exports GIT_AUTHOR_EMAIL/GIT_COMMITTER_EMAIL as the

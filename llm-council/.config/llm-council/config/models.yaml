@@ -52,7 +52,7 @@
 #
 # NO seat relies on a default path, and none is inferred from the shell. That is
 # deliberate twice over: mise exports CLAUDE_CONFIG_DIR=~/.claude-poindexter for
-# everything under ~/Code/github.com/poindexter12 — including this repo — so a
+  # everything under ~/src/home/github.com/poindexter12 -- including this repo -- so a
 # silent seat would serve whichever tree you were standing in; and ~/.codex holds
 # a PERSONAL login while `codex login status` reports no account identity, so a
 # default there is actively wrong rather than merely vague. A seat whose account

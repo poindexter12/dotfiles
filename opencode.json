@@ -1,0 +1,18 @@
+{
+  "provider": {
+    "homelab": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Homelab (llama-swap)",
+      "options": {
+        "baseURL": "http://inference.example.internal:8080/v1"
+      },
+      "models": {
+        "Laguna-XS-2.1": {},
+        "gpt-oss-120b": {}
+      }
+    }
+  },
+  "model": "homelab/gpt-oss-120b",
+  "small_model": "homelab/gpt-oss-120b",
+  "$schema": "https://opencode.ai/config.json"
+}

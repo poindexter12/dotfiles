@@ -1,0 +1,31 @@
+#!/bin/sh
+# Apply a versioned mcp.json to a Claude Code account at user scope.
+#
+#   claude-mcp-sync [mcp.json]     default: $CLAUDE_CONFIG_DIR/mcp.json
+#
+# Claude Code does not read <config dir>/mcp.json on its own: user-scope
+# servers live in .claude.json, a live state file no dotfiles repo can own.
+# So the repo versions mcp.json in the claude package and this script pushes
+# each entry into the account named by CLAUDE_CONFIG_DIR via
+# `claude mcp add-json --scope user`. Re-running replaces entries of the same
+# name; servers the file does not mention are left alone.
+#
+#   CLAUDE_CONFIG_DIR=~/.poindexter/claude claude-mcp-sync
+#
+# CLAUDE_BIN picks the binary when the one on PATH is not the account's.
+
+set -eu
+
+: "${CLAUDE_CONFIG_DIR:?set CLAUDE_CONFIG_DIR to the account config dir}"
+file="${1:-$CLAUDE_CONFIG_DIR/mcp.json}"
+claude="${CLAUDE_BIN:-claude}"
+
+[ -f "$file" ] || { echo "claude-mcp-sync: no such file: $file" >&2; exit 1; }
+command -v "$claude" >/dev/null || { echo "claude-mcp-sync: '$claude' not on PATH" >&2; exit 1; }
+
+for name in $(jq -r '.mcpServers | keys[]' "$file"); do
+  spec="$(jq -c --arg n "$name" '.mcpServers[$n]' "$file")"
+  "$claude" mcp remove --scope user "$name" >/dev/null 2>&1 || true
+  "$claude" mcp add-json --scope user "$name" "$spec" >/dev/null
+  echo "synced: $name -> $CLAUDE_CONFIG_DIR"
+done

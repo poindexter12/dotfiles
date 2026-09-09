@@ -72,7 +72,9 @@ Models are auto-discovered from `copilot help config` at runtime, except the dee
 ## Step 1: Setup, scope & prompt build (inline)
 
 !`set -e
-RAW="${ARGUMENTS}"
+# Unbraced $ARGUMENTS only — the harness never substitutes the braced form,
+# which then expands as an unset shell var and drops every flag.
+RAW="$ARGUMENTS"
 DEEP=0; DEPTH=""; PHASE=""; FILES_CSV=""; STRUCTURAL=0; DIFF_ARGS=""
 INCLUDE_ALL=0; INCLUDE_CSV=""; INCLUDE=()
 PR=""; PR_COMMENTS=1

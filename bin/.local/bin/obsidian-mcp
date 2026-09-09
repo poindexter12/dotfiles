@@ -1,0 +1,32 @@
+#!/bin/sh
+# Launch mcp-obsidian against the local Obsidian vault.
+#
+#   obsidian-mcp            stdio MCP server; wire it into claude and opencode
+#
+# The Local REST API plugin mints its own key per machine and keeps it in the
+# vault's plugin data.json, which the vault repo gitignores. Reading it from
+# there means no secret lives in dotfiles, nothing to export in the shell, and
+# a rotated key is picked up on the next start. The vault is addressed by its
+# mount point, not by where the clone happens to live.
+#
+# OBSIDIAN_VAULT overrides the mount point; host and port are the plugin's
+# defaults (HTTPS with a self-signed cert, which mcp-obsidian does not verify).
+
+set -eu
+
+vault="${OBSIDIAN_VAULT:-$HOME/Documents/Obsidian}"
+data="$vault/.obsidian/plugins/obsidian-local-rest-api/data.json"
+
+[ -f "$data" ] || {
+  echo "obsidian-mcp: no Local REST API config at $data" >&2
+  echo "obsidian-mcp: install the plugin in the vault at $vault, or set OBSIDIAN_VAULT" >&2
+  exit 1
+}
+
+key="$(jq -r '.apiKey // empty' "$data")"
+[ -n "$key" ] || { echo "obsidian-mcp: $data has no apiKey" >&2; exit 1; }
+
+OBSIDIAN_API_KEY="$key" \
+OBSIDIAN_HOST="${OBSIDIAN_HOST:-127.0.0.1}" \
+OBSIDIAN_PORT="${OBSIDIAN_PORT:-$(jq -r '.port // 27124' "$data")}" \
+exec uvx mcp-obsidian "$@"

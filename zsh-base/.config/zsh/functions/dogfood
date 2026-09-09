@@ -1,4 +1,4 @@
-local root="${DOGFOOD_ROOT:-$HOME/Code/github.com/poindexter12}"
+local root="${DOGFOOD_ROOT:-$HOME/src/home/github.com/poindexter12}"
 local session="dogfood"
 local layout_dir="${XDG_CONFIG_HOME:-$HOME/.config}/zellij/layouts"
 local layout_file="$layout_dir/dogfood.kdl"
