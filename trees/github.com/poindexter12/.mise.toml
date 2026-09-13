@@ -15,6 +15,10 @@ MISE_DATA_DIR = "/Users/joese/.poindexter/mise"
 # would otherwise keep pointing at the work accounts.
 CODEX_HOME = "/Users/joese/.poindexter/codex"
 COPILOT_HOME = "/Users/joese/.poindexter/copilot"
+# pi's default is ~/.pi/agent -- note the nested `agent`, since the coding
+# agent is one of several things pi may store there. Pointing it at the account
+# tree keeps the same shape.
+PI_CODING_AGENT_DIR = "/Users/joese/.poindexter/pi/agent"
 
 # OpenCode's account-specific provider overlay. The file is stowed by the
 # dotfiles opencode package at ~/.config/opencode/.
@@ -47,3 +51,4 @@ GIT_COMMITTER_EMAIL = "poindexter12@gmail.com"
 [tools]
 gum = "latest"
 just = "latest"
+pi = "latest"
