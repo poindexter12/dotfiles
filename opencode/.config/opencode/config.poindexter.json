@@ -37,6 +37,21 @@
           "name": "Grok Build"
         }
       }
+    },
+    "homelab": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Homelab (llama-swap)",
+      "options": {
+        "baseURL": "http://inference.example.internal:8080/v1"
+      },
+      "models": {
+        "gpt-oss-120b": {
+          "name": "Homelab GPT-OSS 120B"
+        },
+        "Laguna-XS-2.1": {
+          "name": "Homelab Laguna XS"
+        }
+      }
     }
   },
   "mcp": {
