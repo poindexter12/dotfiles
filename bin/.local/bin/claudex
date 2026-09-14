@@ -17,6 +17,15 @@ set -euo pipefail
 
 MODEL="${CLAUDEX_MODEL:-claude-gpt-6-astra[1m]}"
 
-export CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude-poindexter}"
+# Spelled ~/.poindexter/claude, NOT the ~/.claude-poindexter it symlinks to.
+# Claude Code hashes the LITERAL string of this variable into its keychain
+# service name (Claude Code-credentials-<sha256[0:8]>), so the two spellings are
+# two separate logins over one directory tree: same files, different credential.
+# This default read ~/.claude-poindexter until 2026-09-14, which is why a
+# claudex started outside the personal mise tree was silently using a login
+# that expired 2026-08-19 while .credentials.json looked perfectly healthy.
+# Match the spelling in trees/github.com/poindexter12/.mise.toml and
+# accounts.d/poindexter.conf; all three must agree or they are not one account.
+export CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.poindexter/claude}"
 
 ANTHROPIC_MODEL="$MODEL" exec claude "$@"
