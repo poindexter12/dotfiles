@@ -1,29 +1,43 @@
 [env]
 _.file = { path = ".secrets.toml", redact = true }
-# ~/.poindexter/claude, NOT the ~/.claude-poindexter it resolves to. Claude Code
-# hashes the literal string of this variable into its keychain service name, so
-# the two spellings are two separate logins over one tree -- one can read expired
-# while the other is fine, with no file and no error to show for it. Every other
-# place that names this account (accounts.d/poindexter.conf, the global
-# config.poindexter.toml) uses this spelling; matching it keeps one credential.
-CLAUDE_CONFIG_DIR = "/Users/joese/.poindexter/claude"
+
+# CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME and CURSOR_CONFIG_DIR are NOT
+# written here. They come from accounts.d/poindexter.conf via account-cli.
+#
+# These paths used to be written in three places -- this file, the conf, and the
+# global config.poindexter.toml -- with nothing checking that they agreed. When
+# they disagreed the symptom was not an error but a working agent on the wrong
+# identity: the claudex bug of 2026-09-14 was one directory spelling out of step
+# for four weeks, with .credentials.json looking healthy the whole time.
+#
+# This removes the copy in THIS file. config.poindexter.toml still carries its
+# own three (it is a global config, so `_.source` there resolves against
+# ~/.config/mise/ rather than a project, and that needs its own check first).
+# Two of three, not three of three. See agent-accounts/docs/dedupe-proposal.md.
+#
+# ABSOLUTE path on purpose. mise resolves a relative `_.source` against the
+# directory of the config AS ADDRESSED -- and this file is reached through a
+# symlink at ~/Code/github.com/poindexter12/, so "agent-env.sh" would be looked
+# for there, not next to this file. A source script mise cannot find sets
+# nothing and says nothing (verified, mise 2026.9.3), which is precisely the
+# silent-wrong-identity failure above. Addressing the script inside the repo
+# means it cannot be installed apart from the config that needs it.
+_.source = "/Users/joese/Code/github.com/poindexter12/dotfiles/trees/github.com/poindexter12/agent-env.sh"
+
+# mise infrastructure, not identity: which toolchain this tree uses. Must be set
+# before mise resolves anything, and the account resolver neither needs it nor
+# supplies it -- account-cli env emits only per-tool credential levers.
 MISE_DATA_DIR = "/Users/joese/.poindexter/mise"
 
-# The other agent CLIs, each of which relocates its credentials with exactly
-# one variable. Named explicitly rather than left to defaults: mise configs do
-# not unset each other, so a shell walking in from the sibling work-com/ tree
-# would otherwise keep pointing at the work accounts.
-CODEX_HOME = "/Users/joese/.poindexter/codex"
-COPILOT_HOME = "/Users/joese/.poindexter/copilot"
 # pi's default is ~/.pi/agent -- note the nested `agent`, since the coding
 # agent is one of several things pi may store there. Pointing it at the account
 # tree keeps the same shape.
+#
+# Still a literal because pi is in neither KNOWN_TOOLS nor poindexter.conf, so
+# account-cli cannot see it and `p-pi` does not exist. This line is the last of
+# the triplication: fold it in by teaching account-cli the tool, not by adding
+# more copies of the path.
 PI_CODING_AGENT_DIR = "/Users/joese/.poindexter/pi/agent"
-# cursor-agent resolves this first, then $XDG_CONFIG_HOME/cursor, then
-# ~/.cursor -- and that last default is shared with the Cursor EDITOR, so
-# leaving it unset would put the CLI's credentials in a directory another
-# program already owns, on top of the usual both-accounts-in-one-dir problem.
-CURSOR_CONFIG_DIR = "/Users/joese/.poindexter/cursor"
 
 # OpenCode's account-specific provider overlay. The file is stowed by the
 # dotfiles opencode package at ~/.config/opencode/.

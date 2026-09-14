@@ -139,6 +139,21 @@ ln -sfn \
   ~/src/home/github.com/poindexter12/.mise.toml
 ```
 
+Only that one file is linked. Its sibling `agent-env.sh` stays in the repo and
+is addressed by absolute path, because mise resolves a relative `_.source`
+against the symlink's directory rather than the config's real one — and a source
+script mise cannot find sets nothing and says nothing. That absolute path names
+this clone's location, so a clone anywhere but `~/Code/github.com/poindexter12/
+dotfiles/` must update the `_.source` line (the rest of the file already
+hardcodes `/Users/joese`, so this changes nothing about portability).
+
+`agent-env.sh` resolves the four agent-CLI credential paths from
+`accounts.d/poindexter.conf` through `account-cli`, so they are written once
+rather than copied into the tree config and the global `config.poindexter.toml`
+as well. If `account-cli` is missing or the account will not resolve, the script
+aborts the whole mise config with a nonzero status rather than letting the shell
+fall through to the ambient work identity.
+
 Then run `p-agent-setup` after installing or changing the personal mise profile
 to refresh account-specific launchers.
 
