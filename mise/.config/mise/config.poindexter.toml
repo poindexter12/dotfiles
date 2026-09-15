@@ -16,9 +16,28 @@ MISE_DATA_DIR      = "{{env.HOME}}/.poindexter/mise"
 NODE_PATH          = "{{env.HOME}}/.poindexter/mise/installs/npm-typescript/latest/lib/node_modules"
 OPENCODE_CONFIG    = "{{env.HOME}}/.config/opencode/config.poindexter.json"
 OPENCODE_CONFIG_DIR = "{{env.HOME}}/.config/opencode-poindexter"
-CLAUDE_CONFIG_DIR = "{{env.HOME}}/.poindexter/claude"
-CODEX_HOME        = "{{env.HOME}}/.poindexter/codex"
-COPILOT_HOME      = "{{env.HOME}}/.poindexter/copilot"
+# The credential paths are NOT written here. They come from
+# accounts.d/poindexter.conf via account-cli, the same resolver the tree config
+# at trees/github.com/poindexter12/ uses -- this was the third and last copy of
+# a triplication in which nothing checked that the three agreed, and a
+# disagreement showed up not as an error but as a working agent on the wrong
+# identity (the claudex bug of 2026-09-14: one directory spelling out of step
+# for four weeks, with .credentials.json looking healthy throughout).
+#
+# ABSOLUTE path, and that is not a style choice. Verified on mise 2026.9.3, a
+# GLOBAL config resolves a relative `_.source` against NEITHER this directory
+# nor the CWD -- it simply finds nothing, sets nothing, and says nothing. A
+# missing script is equally silent: the rest of the config still applies, with
+# the identity variables absent, falling through to the ambient (work) values.
+# That is exactly the silent-wrong-identity shape above, so the path is
+# absolute and the script fails loudly.
+#
+# The script's guards say `exit`, not `return`, and in a global config that
+# aborts the WHOLE config -- [tools] included -- for every MISE_ENV=poindexter
+# invocation, not just one tree. That blast radius is the intended trade: a
+# personal shell that cannot resolve its identity should stop, not quietly
+# borrow work's.
+_.source = "/Users/joese/Code/github.com/poindexter12/dotfiles/trees/github.com/poindexter12/agent-env.sh"
 
 [tools]
 # Keep the agent CLIs available through mise. Authentication and account
