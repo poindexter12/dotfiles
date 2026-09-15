@@ -29,15 +29,6 @@ _.source = "/Users/joese/Code/github.com/poindexter12/dotfiles/trees/github.com/
 # supplies it -- account-cli env emits only per-tool credential levers.
 MISE_DATA_DIR = "/Users/joese/.poindexter/mise"
 
-# pi's default is ~/.pi/agent -- note the nested `agent`, since the coding
-# agent is one of several things pi may store there. Pointing it at the account
-# tree keeps the same shape.
-#
-# Still a literal because pi is in neither KNOWN_TOOLS nor poindexter.conf, so
-# account-cli cannot see it and `p-pi` does not exist. This line is the last of
-# the triplication: fold it in by teaching account-cli the tool, not by adding
-# more copies of the path.
-PI_CODING_AGENT_DIR = "/Users/joese/.poindexter/pi/agent"
 
 # OpenCode's account-specific provider overlay. The file is stowed by the
 # dotfiles opencode package at ~/.config/opencode/.

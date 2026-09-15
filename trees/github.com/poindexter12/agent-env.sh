@@ -53,7 +53,7 @@ unset _agent_env
 # Checked non-empty before exporting: `export FOO` on an unset FOO is a no-op in
 # some shells and an empty export in others, and an empty CLAUDE_CONFIG_DIR is a
 # third distinct keychain slot rather than an error.
-for _v in CLAUDE_CONFIG_DIR CODEX_HOME COPILOT_HOME CURSOR_CONFIG_DIR; do
+for _v in CLAUDE_CONFIG_DIR CODEX_HOME COPILOT_HOME CURSOR_CONFIG_DIR PI_CODING_AGENT_DIR; do
 	eval "_val=\${$_v:-}"
 	if [ -z "$_val" ]; then
 		echo "agent-env.sh: account-cli did not set $_v; agent identity NOT set" >&2
@@ -63,4 +63,4 @@ for _v in CLAUDE_CONFIG_DIR CODEX_HOME COPILOT_HOME CURSOR_CONFIG_DIR; do
 done
 unset _v _val
 
-export CLAUDE_CONFIG_DIR CODEX_HOME COPILOT_HOME CURSOR_CONFIG_DIR
+export CLAUDE_CONFIG_DIR CODEX_HOME COPILOT_HOME CURSOR_CONFIG_DIR PI_CODING_AGENT_DIR
