@@ -30,7 +30,7 @@ under `~/src/scratch`; canonical work and personal clones never do. Use the
 
 ```bash
 clone home git@github.com:poindexter12/some-repo.git
-clone work git@github.com:work-com/device-firmware.git
+clone work git@github.com:work-org/some-repo.git
 ```
 
 The helper accepts `work`, `home`, or `scratch`, understands HTTPS and common
