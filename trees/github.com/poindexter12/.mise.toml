@@ -76,9 +76,18 @@ cursor-agent ={ version = "latest", bin_path = "dist-package", strip_components 
 gum = "latest"
 just = "latest"
 pi = "latest"
+# pipeline is a PRIVATE poindexter12 CLI — pinned HERE (moved down from
+# ~/Code/github.com/.mise.toml 2026-09-16) so only the personal tree resolves
+# it; work-tree sessions were 404ing on it with a token that can't see the repo.
+"github:poindexter12/pipeline" = "latest"
+
 # Anthropic-compatible proxy over Antigravity's claude/gemini models
 # (badrisnarayanan/antigravity-claude-proxy). Also installs the `acc` alias.
 # allow_low_downloads: mise's supply-chain guard trips on its npm download
 # count (the repo is mostly cloned, not npm-installed); package verified as
 # the official npm publication of that repo.
 "npm:antigravity-claude-proxy" = { version = "latest", allow_low_downloads = true }
+
+[settings]
+# Install the private pipeline CLI immediately (no release-age delay).
+minimum_release_age_excludes = ["github:poindexter12/pipeline"]
