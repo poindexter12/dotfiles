@@ -76,3 +76,9 @@ cursor-agent ={ version = "latest", bin_path = "dist-package", strip_components 
 gum = "latest"
 just = "latest"
 pi = "latest"
+# Anthropic-compatible proxy over Antigravity's claude/gemini models
+# (badrisnarayanan/antigravity-claude-proxy). Also installs the `acc` alias.
+# allow_low_downloads: mise's supply-chain guard trips on its npm download
+# count (the repo is mostly cloned, not npm-installed); package verified as
+# the official npm publication of that repo.
+"npm:antigravity-claude-proxy" = { version = "latest", allow_low_downloads = true }
