@@ -36,6 +36,14 @@ OPENCODE_CONFIG = "/Users/joese/.config/opencode/config.poindexter.json"
 OPENCODE_CONFIG_DIR = "/Users/joese/.config/opencode-poindexter"
 LITELLM_BASE_URL = "http://litellm.example.internal:4000/v1"
 
+# Where model-gateway's shim finds the antigravity-claude-proxy below for
+# claude-gemini-* routing. Matches this plugin's own default, pinned
+# explicitly so a future default change can't silently drift the two apart.
+# The proxy's own listener port is NOT set here -- its lever is the generic
+# PORT var, which other poindexter12 repos' dev servers also read; pass it
+# per-invocation instead (PORT=18766 acc start).
+CODEX_GATEWAY_ANTIGRAVITY_ENDPOINT = "http://127.0.0.1:18766"
+
 # opencode is deliberately absent. Its lever is XDG_DATA_HOME, which is not its
 # own variable but everyone's -- exporting it for a whole tree points mise at an
 # empty data dir, and a mise shim then silently REINSTALLS the toolchain there
