@@ -29,7 +29,7 @@
       "Read(.secrets)"
     ]
   },
-  "model": "claude-opus-5",
+  "model": "claude-fable-5",
   "hooks": {
     "SessionStart": [
       {
@@ -227,7 +227,7 @@
     "gopls-lsp@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true,
     "feature-dev@claude-plugins-official": true,
-    "atomic-agents@claude-plugins-official": true,
+    "atomic-agents@claude-plugins-official": false,
     "claude-md-management@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
     "claude-code-setup@claude-plugins-official": true,
@@ -239,13 +239,18 @@
     "hookify@claude-plugins-official": true,
     "remember@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
-    "huggingface-skills@claude-plugins-official": true,
-    "cloudflare@claude-plugins-official": true,
+    "huggingface-skills@claude-plugins-official": false,
+    "cloudflare@claude-plugins-official": false,
     "terraform@claude-plugins-official": true,
     "registry@jacaranda-inventory": true,
     "unraid-mcp@unraid-mcp": true,
     "llm-council@llm-council": true,
-    "model-gateway@loadout": true
+    "model-gateway@loadout": true,
+    "quartermaster@loadout": true,
+    "codebase-mapper@loadout": true,
+    "live-rules@loadout": true,
+    "observability@loadout": true,
+    "sidequest@loadout": true
   },
   "extraKnownMarketplaces": {
     "jacaranda-inventory": {
@@ -273,6 +278,8 @@
       }
     }
   },
+  "feedbackDrafts": "off",
+  "autoCompactWindow": 325000,
   "pluginConfigs": {
     "unraid-mcp@unraid-mcp": {
       "options": {
@@ -286,5 +293,34 @@
   "theme": "dark-daltonized",
   "switchModelsOnFlag": true,
   "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true
+  "agentPushNotifEnabled": true,
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public — gh visibility check was not queryable here; the origin remote (github.com:poindexter12/printer-config.git) does not obviously indicate public visibility from name alone",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured",
+      "**Default / protected branches**: main (default) — branch protection/rulesets not queryable here",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine with open internet",
+      "**Source control**: The trusted repo (github.com:poindexter12/printer-config.git) and its remote only (no additional orgs configured)",
+      "**Trusted internal domains**: printer.example.internal, metrics.example.internal, printer.example.internal (hosts contacted routinely in this project's transcripts)",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: 192.0.2.10 (printer host contacted routinely in this project's transcripts)",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: backup/.env.example and any .env files (gitignored) — credential-shaped material; share only with the repo owner",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: personal/hobby project — Voron 3D printer configuration (Klipper macros, G-code testing)",
+      "**Trusted repo**: github.com:poindexter12/printer-config.git (this repo's working directory and its origin remote); visibility unconfirmed, treat as private by default",
+      "**Org-specific CLIs**: None configured",
+      "routine under config/macros/testing/ prefix: running make install, make test, and pytest invocations is routine local development activity for this project"
+    ]
+  }
 }
