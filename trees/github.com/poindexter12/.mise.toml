@@ -30,6 +30,26 @@ _.source = "/Users/joese/Code/github.com/poindexter12/dotfiles/trees/github.com/
 MISE_DATA_DIR = "/Users/joese/.poindexter/mise"
 
 
+# baude's workspace for this tree. A workspace is a whole state namespace --
+# its own state-<name>.json, lock file, and daemon -- so naming one here gives
+# the personal tree its own baude instead of sharing one with the work trees.
+#
+# All three trees used to resolve to the single "claude" workspace, and that
+# workspace's lock is held for the life of the process that opened it (it owns
+# the live PTYs, which cannot be handed to a second process), so a `baude` in
+# this folder was simply refused while any other tree had one open.
+#
+# Safe to export tree-wide exactly where XDG_DATA_HOME below is not: this var
+# is baude's alone, so every process that inherits it is unaffected. It
+# outranks both folder-workspaces.json memory and the config default
+# (baude-core workspace::resolve_with_hint), and the first launch rewrites that
+# folder's entry to match (folder_workspace::record) -- the stale "claude"
+# mapping needs no hand-editing. The name is undeclared in config.json on
+# purpose: undeclared names get their own namespace and the default backend
+# chain, which resolves to the claude backend already in use.
+BAUDE_WORKSPACE = "poindexter12"
+
+
 # OpenCode's account-specific provider overlay. The file is stowed by the
 # dotfiles opencode package at ~/.config/opencode/.
 OPENCODE_CONFIG = "/Users/joese/.config/opencode/config.poindexter.json"
