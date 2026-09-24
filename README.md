@@ -73,6 +73,7 @@ contents mirror `$HOME`; `README.md`, `setup.sh`, `machines/`, `script/`, and
 | `opencode` | Personal OpenCode provider routing |
 | `agent-accounts` | Personal agent-account definition |
 | `bin` | Personal account setup commands in `~/.local/bin` |
+| `docker` | Personal `DOCKER_CONFIG` (GHCR via the `gh-poindexter` credential helper) |
 | `llm-council` | Personal council configuration |
 
 `dots` is the shell wrapper for direct package operations:

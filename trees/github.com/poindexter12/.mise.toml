@@ -29,6 +29,15 @@ _.source = "/Users/joese/Code/github.com/poindexter12/dotfiles/trees/github.com/
 # supplies it -- account-cli env emits only per-tool credential levers.
 MISE_DATA_DIR = "/Users/joese/.poindexter/mise"
 
+# Docker's per-account config dir. Its credHelpers entry sends ghcr.io to
+# docker-credential-gh-poindexter (bin package), which mints from the personal
+# gh login in ~/.poindexter/gh, so pushes and private pulls here run as
+# poindexter12. Without it the work zshenv default (~/.work/docker) applies and
+# GHCR sees the work EMU user, which cannot reach personal packages. Docker's
+# own variable, so tree-wide export is safe (unlike XDG_DATA_HOME below).
+# cli-plugins/ and contexts/ in that dir are plain symlinks back to ~/.docker.
+DOCKER_CONFIG = "/Users/joese/.poindexter/docker"
+
 
 # baude's workspace for this tree. A workspace is a whole state namespace --
 # its own state-<name>.json, lock file, and daemon -- so naming one here gives

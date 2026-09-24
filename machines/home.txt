@@ -3,6 +3,7 @@ git
 git-home
 agent-accounts
 bin
+docker
 llm-council
 mise
 opencode
