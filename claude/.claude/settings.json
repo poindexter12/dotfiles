@@ -7,7 +7,8 @@
     "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5[1m]",
     "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5-1[1m]",
     "ENABLE_TOOL_SEARCH": "true",
-    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "64000"
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "64000",
+    "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1"
   },
   "attribution": {
     "commit": "",
@@ -249,7 +250,8 @@
     "codebase-mapper@loadout": true,
     "live-rules@loadout": true,
     "observability@loadout": true,
-    "sidequest@loadout": true
+    "sidequest@loadout": true,
+    "fast-jev-compaction@fast-jev-compaction": true
   },
   "extraKnownMarketplaces": {
     "jacaranda-inventory": {
@@ -274,6 +276,12 @@
       "source": {
         "source": "github",
         "repo": "poindexter12/loadout"
+      }
+    },
+    "fast-jev-compaction": {
+      "source": {
+        "source": "github",
+        "repo": "tamaratran/fast-jev-compaction"
       }
     }
   },
