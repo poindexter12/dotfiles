@@ -293,6 +293,11 @@
         "unraid_verify_ssl": "false",
         "unraid_allow_insecure_tls": true
       }
+    },
+    "fast-jev-compaction@fast-jev-compaction": {
+      "options": {
+        "compactAtPercent": 80
+      }
     }
   },
   "tui": "fullscreen",
