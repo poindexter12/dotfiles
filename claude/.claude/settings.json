@@ -1,5 +1,6 @@
 {
   "env": {
+    "SIDEQUEST_HOME": "/Users/joese/.claude/sidequest",
     "ANTHROPIC_BASE_URL": "http://127.0.0.1:20216",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
     "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK": "1",
