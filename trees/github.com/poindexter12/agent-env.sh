@@ -64,3 +64,59 @@ done
 unset _v _val
 
 export CLAUDE_CONFIG_DIR CODEX_HOME COPILOT_HOME CURSOR_CONFIG_DIR PI_CODING_AGENT_DIR
+
+# gh identity. gh is not an agent-accounts tool, so account-cli supplies none
+# of this. An env token outranks any gh login, and the parent
+# ~/Code/github.com/.secrets.toml exports the WORK token as GITHUB_TOKEN, so
+# without this a gh that skipped GH_TOKEN, or any tool reading GITHUB_TOKEN,
+# ran as the work user here. Both variables are FILLED with the personal
+# token, not unset: other tools read them too, and mise cannot unset an
+# inherited variable anyway.
+#
+# The token is the file-stored login in ~/.poindexter/gh (see
+# docker-credential-gh-poindexter for how it was created), asked for by NAME
+# and checked against the API, as that helper does. gh's keychain entry is
+# shared across GH_CONFIG_DIRs: from this dir, `gh auth token -u <work user>`
+# hands back the work token (verified, gh 2.101.0), so a bare lookup is not
+# an identity check. The check costs a round trip, so the hash of the last
+# token that passed is kept next to the login and the call is skipped while
+# the token is unchanged.
+#
+# gh is a mise shim, and a shim evaluates this config -- this script
+# included -- before running the real binary. Called bare from here, gh
+# re-enters this block, whose gh re-enters it again, without end (verified:
+# hundreds of nested shells from one `mise env`). _AGENT_ENV_GH marks the
+# nested evaluation, which skips the block and leaves the outer one to set
+# the values.
+#
+# Failure does NOT exit. Aborting here would also drop the agent dirs above
+# and land the shell on the work identity, the outcome this file exists to
+# prevent. Instead both tokens are blanked: gh treats an empty token as unset
+# and falls back to the GH_CONFIG_DIR login, which is personal.
+GH_CONFIG_DIR="$HOME/.poindexter/gh"
+if [ -z "${_AGENT_ENV_GH:-}" ]; then
+	_gh_user=poindexter12
+	_gh_ok="$GH_CONFIG_DIR/.verified-token-sha256"
+	_gh_token=$(env -u GH_TOKEN -u GITHUB_TOKEN _AGENT_ENV_GH=1 GH_CONFIG_DIR="$GH_CONFIG_DIR" \
+		gh auth token -h github.com -u "$_gh_user" 2>/dev/null) || _gh_token=
+	if [ -n "$_gh_token" ]; then
+		_gh_sum=$(printf '%s' "$_gh_token" | shasum -a 256 | cut -d' ' -f1)
+		if [ "$(cat "$_gh_ok" 2>/dev/null)" != "$_gh_sum" ]; then
+			_gh_login=$(env -u GITHUB_TOKEN _AGENT_ENV_GH=1 GH_TOKEN="$_gh_token" GH_CONFIG_DIR="$GH_CONFIG_DIR" \
+				gh api user --jq .login 2>/dev/null) || _gh_login=
+			if [ "$_gh_login" = "$_gh_user" ]; then
+				printf '%s\n' "$_gh_sum" >"$_gh_ok"
+			else
+				echo "agent-env.sh: gh token resolves to '${_gh_login:-?}', not $_gh_user; GH_TOKEN/GITHUB_TOKEN blanked" >&2
+				_gh_token=
+			fi
+		fi
+	else
+		echo "agent-env.sh: no $_gh_user gh login in $GH_CONFIG_DIR; GH_TOKEN/GITHUB_TOKEN blanked" >&2
+	fi
+	GH_TOKEN=$_gh_token
+	GITHUB_TOKEN=$_gh_token
+	unset _gh_user _gh_ok _gh_token _gh_sum _gh_login
+	export GH_TOKEN GITHUB_TOKEN
+fi
+export GH_CONFIG_DIR
