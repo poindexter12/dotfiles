@@ -120,3 +120,11 @@ if [ -z "${_AGENT_ENV_GH:-}" ]; then
 	export GH_TOKEN GITHUB_TOKEN
 fi
 export GH_CONFIG_DIR
+
+# Sidequest board store. The personal boards were moved out of the store
+# shared with work (sidequest move-board, 2026-10-27). The jacaranda monorepo
+# overrides this with its own store in jacaranda/.mise.toml. The settings.json
+# pin to ~/.claude/sidequest would override both, so the poindexter account no
+# longer carries it.
+SIDEQUEST_HOME="$HOME/.poindexter/claude/sidequest"
+export SIDEQUEST_HOME
