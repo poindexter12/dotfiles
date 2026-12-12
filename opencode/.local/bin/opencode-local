@@ -20,7 +20,7 @@
 
 set -eu
 
-ENDPOINT="${OPENCODE_LOCAL_ENDPOINT:-http://inference.example.internal:8080}"
+ENDPOINT="${OPENCODE_LOCAL_ENDPOINT:-${HOMELAB_INFERENCE_URL:?set HOMELAB_INFERENCE_URL in ~/.config/homelab/env}}"
 DEFAULT_MODEL="${OPENCODE_LOCAL_MODEL:-gpt-oss-120b}"
 # Models the endpoint serves that are not for coding sessions. ha-voice is
 # home-assistant's; listing it in a code tool's picker is noise at best.

@@ -73,12 +73,12 @@ endpoints:
 
   homelab-proxy:
     description: Remote LiteLLM on the homelab — single egress for cloud models.
-    base_url: http://litellm.example.internal:4000
+    base_url: ${HOMELAB_LITELLM_URL}
     api_key_env: LITELLM_API_KEY
 
   homelab-inference:
     description: llama-swap directly; the proxy has no client key for it yet.
-    base_url: http://inference.example.internal:8080
+    base_url: ${HOMELAB_INFERENCE_URL}
 
 seats:
 

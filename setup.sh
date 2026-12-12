@@ -14,6 +14,15 @@ mkdir -p "$HOME/src/work" "$HOME/src/home" "$HOME/src/scratch"
 mkdir -p "$HOME/.config" "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
 
+# Machine-local values that must never be tracked. Laid down once from the
+# template; an existing file is never overwritten.
+HOMELAB_ENV="$HOME/.config/homelab/env"
+if [[ ! -f "$HOMELAB_ENV" ]]; then
+  mkdir -p "$(dirname "$HOMELAB_ENV")"
+  install -m 600 "$DOTFILES/templates/homelab.env.example" "$HOMELAB_ENV"
+  printf "created %s from the template; fill in the real endpoints\n" "$HOMELAB_ENV"
+fi
+
 if [[ ! -f "$MANIFEST" ]]; then
   printf "No manifest for machine '%s' at %s\n" "$MACHINE" "$MANIFEST" >&2
   printf 'Available manifests:\n' >&2

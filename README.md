@@ -60,8 +60,8 @@ by the separate work dotfiles repository. This repository never stows work confi
 ## Packages
 
 Every configuration directory at repository root is a Stow package. Its
-contents mirror `$HOME`; `README.md`, `setup.sh`, `machines/`, and `trees/` are orchestration rather
-than packages.
+contents mirror `$HOME`; `README.md`, `setup.sh`, `machines/`, `templates/`, and `trees/` are
+orchestration rather than packages.
 
 | Package | Purpose |
 |---|---|
@@ -167,6 +167,13 @@ symlinks after all moves. Do not leave canonical clones under `~/Code`.
 The Git config and `dots` wrapper contain a narrowly scoped fallback for the
 current `~/Code/github.com/poindexter12` tree so identity remains safe during
 the move. Remove those marked compatibility lines after migration is complete.
+
+## Machine-local values
+
+`setup.sh` copies `templates/homelab.env.example` to `~/.config/homelab/env`
+on first run and never overwrites it. Fill in the real homelab endpoints there;
+`zsh-base` exports them, and `llm-council`, `opencode` and mise read
+`HOMELAB_LITELLM_URL` and `HOMELAB_INFERENCE_URL` instead of hardcoded hosts.
 
 ## Secrets
 

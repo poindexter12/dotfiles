@@ -63,7 +63,7 @@ BAUDE_WORKSPACE = "poindexter12"
 # dotfiles opencode package at ~/.config/opencode/.
 OPENCODE_CONFIG = "{{env.HOME}}/.config/opencode/config.poindexter.json"
 OPENCODE_CONFIG_DIR = "{{env.HOME}}/.config/opencode-poindexter"
-LITELLM_BASE_URL = "http://litellm.example.internal:4000/v1"
+LITELLM_BASE_URL = "{{ get_env(name='HOMELAB_LITELLM_URL', default='') }}/v1"
 
 # Where model-gateway's shim finds the antigravity-claude-proxy below for
 # claude-gemini-* routing. Matches this plugin's own default, pinned

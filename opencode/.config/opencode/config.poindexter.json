@@ -42,7 +42,7 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "Homelab (llama-swap)",
       "options": {
-        "baseURL": "http://inference.example.internal:8080/v1"
+        "baseURL": "{env:HOMELAB_INFERENCE_URL}/v1"
       },
       "models": {
         "gpt-oss-120b": {

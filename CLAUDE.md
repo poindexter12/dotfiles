@@ -14,13 +14,18 @@ details out of code, comments, docs, commit messages and file names:
   global `claude/` package.
 - No hardcoded home directory: use `$HOME` in shell-run commands and
   `{{env.HOME}}` in mise config.
-- Machine-specific values go in gitignored files (`CLAUDE.local.md`,
-  `.secrets.toml`), never in tracked ones.
+- Machine-specific values go in files outside the repo or gitignored
+  (`CLAUDE.local.md`, `.secrets.toml`, `~/.config/homelab/env`), never in
+  tracked ones.
+- Homelab endpoints are environment variables (`HOMELAB_LITELLM_URL`,
+  `HOMELAB_INFERENCE_URL`). Real values live in `~/.config/homelab/env`, laid
+  down by `setup.sh` from `templates/homelab.env.example` (placeholders only)
+  and exported by `zsh-base`. A new endpoint gets a new variable in the
+  template, not a hostname in config.
 
-Existing exceptions, kept because the config needs them: the homelab
-`*.home.arpa` endpoints in `llm-council` and `opencode` (llm-council does not
-expand env vars in `base_url`), and the `jacaranda-inventory` marketplace
-directory path in `claude/.claude/settings.json`. Do not add more.
+One existing exception, kept because the config needs it: the
+`jacaranda-inventory` marketplace directory path in
+`claude/.claude/settings.json`. Do not add more.
 
 ## Environment-specific values live in CLAUDE.local.md
 
