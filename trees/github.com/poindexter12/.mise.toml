@@ -93,7 +93,7 @@ CODEX_GATEWAY_ANTIGRAVITY_ENDPOINT = "http://127.0.0.1:18766"
 #
 # Removing them is safe only because that includeIf was repaired first (it now
 # points at ~/.gitconfig-home). Verified with the vars unset: personal repos
-# resolve poindexter12@gmail.com, work repos work@example.invalid.
+# resolve the personal address, work repos the work address.
 #
 # Do not put them back. A gitdir rule is scoped to the REPOSITORY git is
 # operating on; these vars are scoped to the SHELL, so any session that started
