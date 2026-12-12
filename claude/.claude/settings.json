@@ -235,6 +235,6 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "\"$HOME/.local/share/mise/shims/baude\" statusline"
+    "command": "\"$HOME/.local/share/mise/shims/baude\" statusline --wrap \"$HOME/.claude/statusline.sh\" 2>/dev/null || \"$HOME/.claude/statusline.sh\""
   }
 }
