@@ -139,7 +139,7 @@
     "codebase-mapper@loadout": true,
     "live-rules@loadout": true,
     "observability@loadout": true,
-    "sidequest@loadout": true,
+    "sidequest@loadout": false,
     "fast-systemone-compaction@fast-systemone-compaction": true
   },
   "prependPlugins": [
