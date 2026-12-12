@@ -3,6 +3,15 @@
 .secrets.toml
 **/.secrets.toml
 
+# Claude Code runtime state. On Linux there is no keychain, so the OAuth token
+# is written to .credentials.json; if ~/.claude is ever a stow symlink into this
+# working tree, it lands here. Ignored explicitly, not via a global ignore file
+# that other machines may lack.
+**/.claude/.credentials.json
+**/.claude/.claude.json
+**/.claude/settings.local.json
+**/.claude.json
+
 # Windows image file caches
 Thumbs.db
 ehthumbs.db
