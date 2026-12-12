@@ -53,3 +53,12 @@ Temporary Items
 
 # Machine-specific Claude instructions (identity, forbidden identifiers).
 CLAUDE.local.md
+
+# Machine-local env files hold real hostnames and keys. Only placeholder
+# templates (*.env.example) are tracked; the real copy lives at
+# ~/.config/homelab/env, and any copy that lands in the repo stays untracked.
+.env
+.env.*
+*.env
+**/homelab/env
+!*.env.example
