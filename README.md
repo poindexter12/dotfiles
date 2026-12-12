@@ -60,8 +60,8 @@ by the separate work dotfiles repository. This repository never stows work confi
 ## Packages
 
 Every configuration directory at repository root is a Stow package. Its
-contents mirror `$HOME`; `README.md`, `setup.sh`, `machines/`, `script/`, and
-`trees/` are orchestration or legacy content rather than packages.
+contents mirror `$HOME`; `README.md`, `setup.sh`, `machines/`, and `trees/` are orchestration rather
+than packages.
 
 | Package | Purpose |
 |---|---|
@@ -145,8 +145,7 @@ is addressed by absolute path, because mise resolves a relative `_.source`
 against the symlink's directory rather than the config's real one — and a source
 script mise cannot find sets nothing and says nothing. That absolute path names
 this clone's location, so a clone anywhere but `~/Code/github.com/poindexter12/
-dotfiles/` must update the `_.source` line (the rest of the file already
-hardcodes `/Users/joese`, so this changes nothing about portability).
+dotfiles/` must update the `_.source` line.
 
 `agent-env.sh` resolves the four agent-CLI credential paths from
 `accounts.d/poindexter.conf` through `account-cli`, so they are written once
@@ -174,9 +173,3 @@ the move. Remove those marked compatibility lines after migration is complete.
 SSH private keys, tokens, credentials, and `.secrets.toml` files never enter
 this repository. Stowed files may reference secret providers or machine-local
 paths, but do not contain secret values.
-
-## Legacy
-
-`script/`, the root-level `zsh/`, and several old utility files predate the
-Stow setup and are retained only for reference. They are not listed in machine
-manifests and must not be used for new installations.

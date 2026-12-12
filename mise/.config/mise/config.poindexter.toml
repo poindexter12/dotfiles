@@ -37,7 +37,7 @@ OPENCODE_CONFIG_DIR = "{{env.HOME}}/.config/opencode-poindexter"
 # invocation, not just one tree. That blast radius is the intended trade: a
 # personal shell that cannot resolve its identity should stop, not quietly
 # borrow work's.
-_.source = "/Users/joese/Code/github.com/poindexter12/dotfiles/trees/github.com/poindexter12/agent-env.sh"
+_.source = "{{env.HOME}}/Code/github.com/poindexter12/dotfiles/trees/github.com/poindexter12/agent-env.sh"
 
 [tools]
 # Keep the agent CLIs available through mise. Authentication and account

@@ -22,12 +22,12 @@ _.file = { path = ".secrets.toml", redact = true }
 # nothing and says nothing (verified, mise 2026.9.3), which is precisely the
 # silent-wrong-identity failure above. Addressing the script inside the repo
 # means it cannot be installed apart from the config that needs it.
-_.source = "/Users/joese/Code/github.com/poindexter12/dotfiles/trees/github.com/poindexter12/agent-env.sh"
+_.source = "{{env.HOME}}/Code/github.com/poindexter12/dotfiles/trees/github.com/poindexter12/agent-env.sh"
 
 # mise infrastructure, not identity: which toolchain this tree uses. Must be set
 # before mise resolves anything, and the account resolver neither needs it nor
 # supplies it -- account-cli env emits only per-tool credential levers.
-MISE_DATA_DIR = "/Users/joese/.poindexter/mise"
+MISE_DATA_DIR = "{{env.HOME}}/.poindexter/mise"
 
 # Docker's per-account config dir. Its credHelpers entry sends ghcr.io to
 # docker-credential-gh-poindexter (bin package), which mints from the personal
@@ -36,7 +36,7 @@ MISE_DATA_DIR = "/Users/joese/.poindexter/mise"
 # GHCR sees the work EMU user, which cannot reach personal packages. Docker's
 # own variable, so tree-wide export is safe (unlike XDG_DATA_HOME below).
 # cli-plugins/ and contexts/ in that dir are plain symlinks back to ~/.docker.
-DOCKER_CONFIG = "/Users/joese/.poindexter/docker"
+DOCKER_CONFIG = "{{env.HOME}}/.poindexter/docker"
 
 
 # baude's workspace for this tree. A workspace is a whole state namespace --
@@ -61,8 +61,8 @@ BAUDE_WORKSPACE = "poindexter12"
 
 # OpenCode's account-specific provider overlay. The file is stowed by the
 # dotfiles opencode package at ~/.config/opencode/.
-OPENCODE_CONFIG = "/Users/joese/.config/opencode/config.poindexter.json"
-OPENCODE_CONFIG_DIR = "/Users/joese/.config/opencode-poindexter"
+OPENCODE_CONFIG = "{{env.HOME}}/.config/opencode/config.poindexter.json"
+OPENCODE_CONFIG_DIR = "{{env.HOME}}/.config/opencode-poindexter"
 LITELLM_BASE_URL = "http://litellm.example.internal:4000/v1"
 
 # Where model-gateway's shim finds the antigravity-claude-proxy below for

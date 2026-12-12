@@ -3,6 +3,25 @@
 Personal dotfiles. Work configuration lives in a separate repository and never
 enters this one.
 
+## This is a public repository
+
+Everything committed here is world-readable, including history. Keep private
+details out of code, comments, docs, commit messages and file names:
+
+- No secrets of any kind, and no 1Password `op://` paths, vault or item names.
+- No internal IPs, LAN hostnames, or details of other projects' environments.
+  Project-specific settings belong in that project's `.claude/`, not in the
+  global `claude/` package.
+- No hardcoded home directory: use `$HOME` in shell-run commands and
+  `{{env.HOME}}` in mise config.
+- Machine-specific values go in gitignored files (`CLAUDE.local.md`,
+  `.secrets.toml`), never in tracked ones.
+
+Existing exceptions, kept because the config needs them: the homelab
+`*.home.arpa` endpoints in `llm-council` and `opencode` (llm-council does not
+expand env vars in `base_url`), and the `jacaranda-inventory` marketplace
+directory path in `claude/.claude/settings.json`. Do not add more.
+
 ## Environment-specific values live in CLAUDE.local.md
 
 `CLAUDE.local.md` (gitignored, one per machine) holds the values this file
@@ -14,7 +33,7 @@ missing, stop and ask for those values; do not guess or commit without them.
 
 ## No work identity, ever
 
-This repo may be public. Nothing tied to the work account belongs in it.
+Nothing tied to the work account belongs in this repo.
 
 - **Commit only as the personal identity** named in `CLAUDE.local.md`. Before
   every commit, check `git var GIT_AUTHOR_IDENT` and

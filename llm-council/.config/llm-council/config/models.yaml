@@ -401,7 +401,7 @@ seats:
   # same choice as the Gemini seats, and for the same reason.
   #
   # To route it: XAI_API_KEY in the litellm deploy template, resolved from
-  # op://<vault>/<item>/<field> to match provider-anthropic and
+  # the xAI provider item in 1Password, to match provider-anthropic and
   # provider-openai, plus an xai/* wildcard in group_vars. Wildcards let any
   # virtual key reach any priced model, so mind the council key's max_budget --
   # this seat is the most expensive thing it would expose.

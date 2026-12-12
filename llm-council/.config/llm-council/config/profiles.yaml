@@ -32,5 +32,5 @@ profiles:
     default_council: house
     # Only needed for the homelab LiteLLM virtual key; the subscription seats
     # authenticate from their own config dirs and need nothing here.
-    #   op read op://<vault>/<item>/<field> > this file's value
+    #   the council client key from the LiteLLM item in 1Password
     env_file: ~/.config/llm-council/poindexter.env
