@@ -50,3 +50,6 @@ $RECYCLE.BIN/
 Network Trash Folder
 Temporary Items
 .apdisk
+
+# Machine-specific Claude instructions (identity, forbidden identifiers).
+CLAUDE.local.md
