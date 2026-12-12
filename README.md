@@ -125,7 +125,7 @@ directories, locks down `~/.ssh`, then stows each package listed in
 `machines/<machine>.txt`. Without `MACHINE`, the short hostname is used. Add a
 manifest named for a new host when its package set differs from `home`.
 
-`machines/mixed.txt` describes the current mixed-context Mac. Its
+`machines/mixed.txt` (`MACHINE=mixed ./setup.sh`) describes a mixed-context Mac. Its
 shared Git package, top-level Zsh bootstrap, and work runtime come from the
 separate work dotfiles repository, while this repository stows only
 personal packages. Both repositories may target `$HOME` because they own
