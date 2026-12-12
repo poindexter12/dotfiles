@@ -47,7 +47,7 @@
 #
 # Two accounts are seated here:
 #
-#   work        work. Lives under ~/.work/ and holds the metered API keys.
+#   <work>      work. Lives under its own ~/.<work>/ and holds the metered API keys.
 #   poindexter  personal. Lives under ~/.poindexter/ and is subscription/OAuth.
 #
 # NO seat relies on a default path, and none is inferred from the shell. That is
@@ -59,7 +59,7 @@
 # is missing from the registry does not fall back — it refuses, and `council
 # doctor --accounts` says which login to create.
 #
-# ~/.claude survives as a symlink to ~/.work/claude, because stow, the GSD
+# ~/.claude survives as a symlink to the work account claude dir, because stow, the GSD
 # config-dir list and settings.json all still reference it. Nothing here uses
 # it. Councils may not mix accounts; `council ask` refuses before calling out.
 

@@ -9,7 +9,7 @@
 # Selection: --profile/-P  >  $COUNCIL_PROFILE  >  the `default` below.
 #
 # Because seats are self-describing, you rarely need to switch profiles at all:
-#   council ask --preset work "..."     # work council, from anywhere
+#   council ask --preset <work> "..."   # work council, from anywhere
 #   council ask --preset oauth "..."    # personal council, from anywhere
 # The profile just saves you typing --preset, and makes the work API keys
 # available without exporting them into every shell.

@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/joese/Code/github.com/work-org/dotfiles/claude/.claude/hooks-guards/mise-path-first.sh"
+            "command": "$HOME/.claude/hooks-guards/mise-path-first.sh"
           }
         ]
       },

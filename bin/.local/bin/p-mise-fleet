@@ -20,7 +20,7 @@
 #   3. orphaned versions left behind after upgrades (mise prune's job).
 # `report` surfaces 1+2 read-only — it NEVER edits configs, because many of
 # them are committed to repos that CI and other machines consume, and the
-# poindexter/work account configs intentionally pin different backend
+# personal/work account configs intentionally pin different backend
 # spellings. `up` + `prune` handle 3.
 #
 # "Machine-wide" has one carve-out: a config that sets [env] MISE_DATA_DIR

@@ -55,7 +55,7 @@ intentionally not stored here. Machine-only Git settings may go in the
 optional, untracked `~/.gitconfig.local` included by the base config.
 
 The work include target, `~/.gitconfig-work`, is owned and stowed exclusively
-by `work-org/dotfiles`. This repository never stows work configuration.
+by the separate work dotfiles repository. This repository never stows work configuration.
 
 ## Packages
 
@@ -127,7 +127,7 @@ manifest named for a new host when its package set differs from `home`.
 
 `machines/mixed.txt` describes the current mixed-context Mac. Its
 shared Git package, top-level Zsh bootstrap, and work runtime come from the
-separate `work-org/dotfiles` repository, while this repository stows only
+separate work dotfiles repository, while this repository stows only
 personal packages. Both repositories may target `$HOME` because they own
 different files.
 

@@ -1,5 +1,5 @@
 # Personal-only packages for mixed. The shared git package and all work
-# configuration are stowed from ~/src/work/github.com/work-org/dotfiles.
+# configuration are stowed from the separate work dotfiles repository.
 git-home
 agent-accounts
 bin

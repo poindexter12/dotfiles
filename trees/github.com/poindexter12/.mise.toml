@@ -32,7 +32,7 @@ MISE_DATA_DIR = "/Users/joese/.poindexter/mise"
 # Docker's per-account config dir. Its credHelpers entry sends ghcr.io to
 # docker-credential-gh-poindexter (bin package), which mints from the personal
 # gh login in ~/.poindexter/gh, so pushes and private pulls here run as
-# poindexter12. Without it the work zshenv default (~/.work/docker) applies and
+# poindexter12. Without it the work zshenv default (the work account docker dir) applies and
 # GHCR sees the work EMU user, which cannot reach personal packages. Docker's
 # own variable, so tree-wide export is safe (unlike XDG_DATA_HOME below).
 # cli-plugins/ and contexts/ in that dir are plain symlinks back to ~/.docker.
@@ -98,7 +98,7 @@ CODEX_GATEWAY_ANTIGRAVITY_ENDPOINT = "http://127.0.0.1:18766"
 # Do not put them back. A gitdir rule is scoped to the REPOSITORY git is
 # operating on; these vars are scoped to the SHELL, so any session that started
 # under poindexter12/ carried them into every repo it touched afterwards --
-# which is how the personal address got into work-org/dotfiles history
+# which is how the personal address got into the work dotfiles history
 # (rewritten 2026-09-15). For a genuine one-off, prefix a single command
 # (`GIT_AUTHOR_EMAIL=... git commit`) rather than exporting from a config.
 

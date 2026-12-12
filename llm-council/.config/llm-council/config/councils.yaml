@@ -2,7 +2,7 @@
 #
 # Every seat in a preset must belong to ONE account — `council config validate`
 # and `council ask` both refuse a mixed council, because a run fans the same
-# question out to every seat. Presets prefixed `work-` are the work side;
+# question out to every seat. Presets carrying the work account prefix are the work side;
 # everything else is personal.
 
 default: local
