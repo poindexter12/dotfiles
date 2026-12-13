@@ -127,7 +127,37 @@ MODEL_SEG="${SEP}$(c "$MAG" "🤖 $MODEL_TXT")"   # dropped when the gateway seg
 #   - model-gateway shim (port from its shim.pid.json): Claude models pass
 #     through to Anthropic; only ids in its catalog go to codex/grok.
 #   - claude-code-router (PORT from its config, default 3456): Router.default.
+#   - muximus relay (any host, see muximus_route): its own row table.
 #   - anything else: just host:port.
+#
+# muximus is identified by its own /healthz ({"relay":"ok",...}), not by port,
+# so it is recognised on loopback or on the LAN. The backend for the session's
+# model is read from that row's display name ("GPT 5.6 Sol (Muximus/Codex)");
+# an id with no row passes through to Anthropic. Answers are cached (5 min, 1
+# min when the probe says "not muximus") so a render rarely touches the network.
+mtime_age() { echo $(( $(date +%s) - $(stat -f %m "$1" 2>/dev/null || stat -c %Y "$1") )); }
+muximus_route() {
+  local base="${1%/}" f prov ttl=300
+  base="${base%/v1}"
+  f="$CACHE_DIR/mux-$(printf '%s' "$base" | cksum | cut -d' ' -f1).json"
+  [ -f "$f" ] && jq -e '.notmux' "$f" >/dev/null 2>&1 && ttl=60
+  if [ ! -f "$f" ] || (( $(mtime_age "$f") > ttl )); then
+    if curl -s -m 1 "$base/healthz" 2>/dev/null | jq -e 'has("relay")' >/dev/null 2>&1 &&
+       curl -s -m 1 "$base/v1/models" 2>/dev/null > "$f.tmp" && jq -e '.data' "$f.tmp" >/dev/null 2>&1; then
+      mv "$f.tmp" "$f"
+    else
+      echo '{"notmux":true}' > "$f"
+    fi
+    rm -f "$f.tmp"
+  fi
+  jq -e '.notmux' "$f" >/dev/null 2>&1 && return 1
+  # a row with no "/backend" (e.g. "Route: codex (Muximus)") is a tier router
+  prov=$(jq -r --arg m "${MODEL_ID%%\[*}" \
+    'first(.data[]? | select((.id | sub("\\[.*$"; "")) == $m) | .display_name
+       | (capture("\\(Muximus/(?<p>[^)]+)\\)").p // "tier")) // empty' "$f" 2>/dev/null)
+  printf 'muximus → %s (%s)' "$MODEL_TXT" "$(tr '[:upper:]' '[:lower:]' <<<"${prov:-anthropic}")"
+}
+
 BASE="${ANTHROPIC_BASE_URL:-}"
 if [[ "$BASE" == *localhost* || "$BASE" == *127.0.0.1* ]]; then
   HOSTPORT=$(sed -E 's#https?://([^/]+).*#\1#' <<<"$BASE")
@@ -146,12 +176,19 @@ if [[ "$BASE" == *localhost* || "$BASE" == *127.0.0.1* ]]; then
   elif [[ -n "$BPORT" && "$BPORT" == "$CCR_PORT" ]]; then
     DEF=$(jq -r '.Router.default // empty' "$ROUTER_CONFIG" 2>/dev/null)
     ROUTE="ccr ${DEF:-router}"        # provider,model of the DEFAULT route
+  elif ROUTE=$(muximus_route "$BASE"); then
+    MODEL_SEG=""
   else
     ROUTE="$HOSTPORT"
   fi
   L1+="${MODEL_SEG}${SEP}$(c "$YEL" "↳ $ROUTE")"
 elif [[ -n "$BASE" && "$BASE" != *anthropic.com* ]]; then
-  L1+="${MODEL_SEG}${SEP}$(c "$YEL" "↳ $(sed -E 's#https?://([^/]+).*#\1#' <<<"$BASE")")"
+  if ROUTE=$(muximus_route "$BASE"); then
+    MODEL_SEG=""
+  else
+    ROUTE=$(sed -E 's#https?://([^/]+).*#\1#' <<<"$BASE")
+  fi
+  L1+="${MODEL_SEG}${SEP}$(c "$YEL" "↳ $ROUTE")"
 else
   L1+="$MODEL_SEG"
 fi
