@@ -1,10 +1,10 @@
 export SOURCE_ROOT="${SOURCE_ROOT:-$HOME/src}"
 
+# The clone lives at ~/.dotfiles/<name>, the name chosen per machine. Rather
+# than record it, find it: this file is stowed as a link into the clone, so
+# resolving its own path (:A) lands at <clone>/zsh-base/.config/zsh/conf.d.
 if [[ -z "${DOTFILES_DIR:-}" ]]; then
-  DOTFILES_DIR="$SOURCE_ROOT/home/github.com/poindexter12/dotfiles"
-  # Keep the wrapper usable until this machine's existing tree is migrated.
-  [[ -d "$DOTFILES_DIR" ]] || DOTFILES_DIR="$HOME/Code/github.com/poindexter12/dotfiles"
-  export DOTFILES_DIR
+  export DOTFILES_DIR="${${(%):-%x}:A:h:h:h:h:h}"
 fi
 
 dots() {
