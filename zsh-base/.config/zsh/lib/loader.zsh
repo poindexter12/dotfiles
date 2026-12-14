@@ -18,11 +18,11 @@ _zsh_config_record_root() {
 _zsh_config_root_label() {
   local root="$1"
 
-  if [[ "$root" == "$HOME/.config/zsh" ]]; then
+  if [[ "$root" == "${ZDOTDIR:-$HOME}/.config/zsh" ]]; then
     print -r -- personal
-  elif [[ "$root" == "$HOME/.config/zsh-work" ]]; then
+  elif [[ "$root" == "${ZDOTDIR:-$HOME}/.config/zsh-work" ]]; then
     print -r -- work
-  elif [[ "$root" == "$HOME/.config/zsh-local" ]]; then
+  elif [[ "$root" == "${ZDOTDIR:-$HOME}/.config/zsh-local" ]]; then
     print -r -- local
   else
     print -r -- custom

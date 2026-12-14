@@ -1,26 +1,25 @@
 [include]
-    path = ~/.gitconfig.aliases
-    path = ~/.gitconfig.local
+    path = .gitconfig.aliases
 
 [includeIf "gitdir:~/src/work/"]
-    path = ~/.gitconfig-work
+    path = .gitconfig-work
 
 [includeIf "gitdir:~/src/home/"]
-    path = ~/.gitconfig-home
+    path = .gitconfig-home
 
 # Obsidian vault: its own clone at ~/Documents/Obsidian, deliberately outside
 # every source tree, so neither rule above covers it. Scoped to this one
 # directory on purpose -- the rest of ~/Documents keeps the default identity.
 [includeIf "gitdir:~/Documents/Obsidian/"]
-    path = ~/.gitconfig-home
+    path = .gitconfig-home
 
 # The dotfiles clone, ~/.dotfiles/<name> with the name chosen per machine.
 [includeIf "gitdir:~/.dotfiles/poindexter/"]
-    path = ~/.gitconfig-home
+    path = .gitconfig-home
 
 # Remove after the existing personal repositories have moved to ~/src/home.
 [includeIf "gitdir:~/Code/github.com/poindexter12/"]
-    path = ~/.gitconfig-home
+    path = .gitconfig-home
 
 [color]
     diff = auto
@@ -66,3 +65,11 @@
     smudge = git-lfs smudge -- %f
     process = git-lfs filter-process
     required = true
+
+# Machine-local overrides. Deliberately LAST: git applies includes in place and
+# the last value wins, so anything here beats the defaults above. At the top of
+# the file (where this lived until 2026-12-14) every section below silently
+# overrode it, which is backwards for a file whose whole purpose is overriding.
+# This is what lets a host set core.editor without editing the shared config.
+[include]
+    path = .gitconfig.local

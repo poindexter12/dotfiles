@@ -7,8 +7,13 @@ if [[ -z "${DOTFILES_DIR:-}" ]]; then
   export DOTFILES_DIR="${${(%):-%x}:A:h:h:h:h:h}"
 fi
 
+# STOW_TARGET, not $HOME: a machine that stows this repo somewhere else (the
+# jacaranda ops box uses ~/poindexter12, so the non-default target is exercised
+# continuously rather than discovered broken on the day it is needed) could not
+# use this wrapper at all while the target was hardcoded. Defaults to $HOME, so
+# a Mac is unchanged.
 dots() {
-  command stow --dir="$DOTFILES_DIR" --target="$HOME" --no-folding "$@"
+  command stow --dir="$DOTFILES_DIR" --target="${STOW_TARGET:-$HOME}" --no-folding "$@"
 }
 
 clone() {
