@@ -159,6 +159,12 @@ muximus_route() {
 }
 
 BASE="${ANTHROPIC_BASE_URL:-}"
+# claude-failover (bin package) writes this file while muximus is unreachable
+# and it is sending traffic straight to Anthropic; removed on the first request
+# muximus answers again. Loud on purpose: it means muximus needs fixing.
+if [ -f "$HOME/.local/state/claude-failover/fallback" ]; then
+  L1+="${SEP}$(c "$B$RED" "⚠ MUXIMUS DOWN → anthropic direct")"
+fi
 if [[ "$BASE" == *localhost* || "$BASE" == *127.0.0.1* ]]; then
   HOSTPORT=$(sed -E 's#https?://([^/]+).*#\1#' <<<"$BASE")
   BPORT=""; [[ $HOSTPORT == *:* ]] && BPORT=${HOSTPORT##*:}
