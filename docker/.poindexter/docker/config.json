@@ -2,7 +2,6 @@
 	"credHelpers": {
 		"ghcr.io": "gh-poindexter"
 	},
-	"currentContext": "desktop-linux",
 	"plugins": {
 		"-x-cli-hints": {
 			"enabled": "true"

@@ -38,6 +38,21 @@ MISE_DATA_DIR = "{{env.HOME}}/.poindexter/mise"
 # cli-plugins/ and contexts/ in that dir are plain symlinks back to ~/.docker.
 DOCKER_CONFIG = "{{env.HOME}}/.poindexter/docker"
 
+# Which context that config selects. Lives here and NOT in the stowed
+# config.json, because a context names a daemon on THIS machine:
+# "desktop-linux" is Docker Desktop and exists only on the Mac, so a server
+# stowing the same file got "context not found" from every docker command.
+# DOCKER_CONTEXT overrides config.json's currentContext (verified: with
+# currentContext=desktop-linux in the file, DOCKER_CONTEXT=default yields
+# `default` and unsetting it yields `desktop-linux`).
+#
+# No new fragility in pinning it to this tree: DOCKER_CONFIG above already
+# applies only where mise activates, and a process that misses that also
+# misses the config dir, reads ~/.docker, and never consults this context.
+# A machine with no Docker Desktop sets nothing and falls back to `default`,
+# which is its own local socket.
+DOCKER_CONTEXT = "desktop-linux"
+
 
 # baude's workspace for this tree. A workspace is a whole state namespace --
 # its own state-<name>.json, lock file, and daemon -- so naming one here gives
