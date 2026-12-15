@@ -12,8 +12,32 @@ fi
 # continuously rather than discovered broken on the day it is needed) could not
 # use this wrapper at all while the target was hardcoded. Defaults to $HOME, so
 # a Mac is unchanged.
+#
+# Two subcommands manage which set a plain `zsh` loads, through the block that
+# scripts/dots-zshenv keeps in the user's own ~/.zshenv:
+#   dots use <name>   point it at ~/.dotfiles/<name>.home
+#   dots doctor       check it points at the current ZDOTDIR
 dots() {
-  command stow --dir="$DOTFILES_DIR" --target="${STOW_TARGET:-$HOME}" --no-folding "$@"
+  case "${1:-}" in
+    use)
+      if (( $# != 2 )); then
+        print -u2 'usage: dots use <name>'
+        return 64
+      fi
+      "$DOTFILES_DIR/scripts/dots-zshenv" write "$HOME/.dotfiles/$2.home"
+      ;;
+    doctor)
+      if [[ -z "${ZDOTDIR:-}" ]]; then
+        print -u2 'dots doctor: ZDOTDIR is not set'
+        return 1
+      fi
+      "$DOTFILES_DIR/scripts/dots-zshenv" check "$ZDOTDIR" &&
+        print -r -- "dots doctor: ~/.zshenv points at $ZDOTDIR"
+      ;;
+    *)
+      command stow --dir="$DOTFILES_DIR" --target="${STOW_TARGET:-$HOME}" --no-folding "$@"
+      ;;
+  esac
 }
 
 clone() {

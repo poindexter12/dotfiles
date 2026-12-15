@@ -157,6 +157,46 @@ fall through to the ambient work identity.
 Then run `p-agent-setup` after installing or changing the personal mise profile
 to refresh account-specific launchers.
 
+## Multiple Sets
+
+A machine can hold several dotfiles sets side by side by stowing each into its
+own overlay target instead of the real home:
+
+```text
+~/.dotfiles/<name>/        the clone
+~/.dotfiles/<name>.home/   its stow target, ZDOTDIR and STOW_TARGET
+```
+
+```bash
+STOW_TARGET=~/.dotfiles/poindexter.home MACHINE=home \
+  ~/.dotfiles/poindexter/setup.sh
+~/.dotfiles/poindexter/scripts/dots-zshenv write ~/.dotfiles/poindexter.home
+```
+
+A plain `zsh` learns which set to load from one managed block in the user's own
+`~/.zshenv`. With `ZDOTDIR` unset, zsh reads `~/.zshenv` first; the block sets
+`ZDOTDIR` and sources the set's `.zshenv`, and zsh then reads `.zshrc` and the
+rest from the set:
+
+```sh
+# >>> dots (managed by dotfiles scripts/dots-zshenv; do not edit) >>>
+export ZDOTDIR="/home/user/.dotfiles/poindexter.home"
+export STOW_TARGET="$ZDOTDIR"
+[ -r "$ZDOTDIR/.zshenv" ] && . "$ZDOTDIR/.zshenv"
+# <<< dots <<<
+```
+
+`scripts/dots-zshenv` is not a stow package: it runs from the clone, so it
+works before any zsh config exists. `write <target>` creates or replaces the
+block, keeps everything else in the file, and prints `changed` or `unchanged`.
+`check <target>` exits 0 only if the block points at that target. `write`
+refuses (exit 3) when `~/.zshenv` is a symlink, since it then belongs to
+another repo, and (exit 2) when the target is missing or has no `.zshrc`.
+
+From a loaded shell, `dots use <name>` switches to `~/.dotfiles/<name>.home`
+for new shells, and `dots doctor` checks the block against the current
+`ZDOTDIR`.
+
 ## Existing Machine Migration
 
 Move repositories as complete directories so their `.git` metadata and local

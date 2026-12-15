@@ -1,0 +1,152 @@
+#!/bin/sh
+# Point a plain `zsh` at one dotfiles set by writing a managed block into the
+# user's own $HOME/.zshenv.
+#
+#   dots-zshenv write <target-dir>   create or replace the block
+#   dots-zshenv check <target-dir>   is the block there, pointing at target?
+#
+# A set lives at ~/.dotfiles/<name> and is stowed into ~/.dotfiles/<name>.home,
+# which is also its ZDOTDIR and STOW_TARGET. With ZDOTDIR unset, zsh reads
+# $HOME/.zshenv first; the block sets ZDOTDIR and sources the set's .zshenv,
+# and zsh then reads .zshrc and the rest from the set.
+#
+# This runs straight from the clone rather than being stowed, because on a
+# fresh box it has to work before any zsh config exists. POSIX sh for the
+# same reason.
+#
+# write prints exactly `changed` or `unchanged` on stdout (Ansible keys
+# changed_when on it). check writes nothing and prints its reason on stderr.
+#
+# Exit codes, part of the interface:
+#   0   write succeeded / check found the block pointing at target
+#   1   check: block missing, or pointing elsewhere
+#   2   target missing, has no .zshrc, is $HOME itself, or has an unsafe path
+#   3   write: $HOME/.zshenv is a symlink (it belongs to another repo)
+#   4   $HOME/.zshenv holds an unterminated block; fix it by hand
+#   64  usage
+
+set -eu
+
+BEGIN_MARK='# >>> dots (managed by dotfiles scripts/dots-zshenv; do not edit) >>>'
+END_MARK='# <<< dots <<<'
+
+prog=dots-zshenv
+
+die() {
+  code=$1
+  shift
+  printf '%s: %s\n' "$prog" "$*" >&2
+  exit "$code"
+}
+
+usage() {
+  printf 'usage: %s write|check <target-dir>\n' "$prog" >&2
+  exit 64
+}
+
+[ $# -eq 2 ] || usage
+cmd=$1
+target_arg=$2
+case $cmd in
+  write | check) ;;
+  *) usage ;;
+esac
+
+[ -n "${HOME:-}" ] || die 2 'HOME is not set'
+zshenv="$HOME/.zshenv"
+
+# Resolve the target to an absolute physical path, so the block names the
+# same directory however it was spelled, and check compares like with like.
+[ -d "$target_arg" ] || die 2 "target does not exist: $target_arg"
+target=$(cd -P -- "$target_arg" && pwd -P) || die 2 "cannot resolve target: $target_arg"
+[ -f "$target/.zshrc" ] || die 2 "no .zshrc in $target; stow the set first"
+
+# The block sources $ZDOTDIR/.zshenv. Pointing it at $HOME would make that
+# the very file the block is in: an endless self-source.
+home_abs=$(cd -P -- "$HOME" 2>/dev/null && pwd -P) || home_abs=$HOME
+[ "$target" != "$home_abs" ] || die 2 "target is \$HOME itself; the block would source itself"
+
+# The path is embedded in double quotes in a file zsh executes.
+# shellcheck disable=SC1003  # '\' is a literal backslash pattern
+case $target in
+  *'"'* | *'$'* | *'`'* | *'\'* | *'
+'*) die 2 "target path has characters unsafe in a quoted string: $target" ;;
+esac
+
+# The $ZDOTDIR lines are literal: they expand when zsh reads the block.
+# shellcheck disable=SC2016
+block=$(printf '%s\n' \
+  "$BEGIN_MARK" \
+  "export ZDOTDIR=\"$target\"" \
+  'export STOW_TARGET="$ZDOTDIR"' \
+  '[ -r "$ZDOTDIR/.zshenv" ] && . "$ZDOTDIR/.zshenv"' \
+  "$END_MARK")
+
+# Print the current block (markers included) from $HOME/.zshenv, if any.
+# Exits 4 from awk on a begin marker with no end marker.
+current_block() {
+  [ -f "$zshenv" ] || return 0
+  awk -v b="$BEGIN_MARK" -v e="$END_MARK" '
+    $0 == b { inb = 1; n++ }
+    inb && n == 1 { print }
+    inb && $0 == e { inb = 0 }
+    END { if (inb) exit 4 }
+  ' "$zshenv"
+}
+
+if [ "$cmd" = check ]; then
+  if [ ! -f "$zshenv" ]; then
+    die 1 "$zshenv does not exist"
+  fi
+  rc=0
+  have=$(current_block) || rc=$?
+  [ "$rc" -eq 0 ] || die 4 "$zshenv has an unterminated dots block"
+  [ -n "$have" ] || die 1 "no dots block in $zshenv"
+  if [ "$have" != "$block" ]; then
+    printf '%s: the dots block in %s does not point at %s; it reads:\n%s\n' \
+      "$prog" "$zshenv" "$target" "$have" >&2
+    exit 1
+  fi
+  exit 0
+fi
+
+# --- write ---------------------------------------------------------------
+
+# On a machine where ~/.zshenv is a stow link into another dotfiles repo,
+# writing through it would edit a tracked file there.
+[ ! -L "$zshenv" ] || die 3 "$zshenv is a symlink; refusing to write through it"
+[ ! -e "$zshenv" ] || [ -f "$zshenv" ] || die 3 "$zshenv is not a regular file"
+
+tmp=$(mktemp "$HOME/.zshenv.dots.XXXXXX")
+trap 'rm -f "$tmp"' EXIT HUP INT TERM
+
+if [ -f "$zshenv" ]; then
+  rc=0
+  current_block >/dev/null || rc=$?
+  [ "$rc" -eq 0 ] || die 4 "$zshenv has an unterminated dots block; fix it by hand"
+
+  # Replace the first block in place, drop any later duplicates, keep
+  # everything else byte for byte. No block: append one.
+  DOTS_BLOCK=$block awk -v b="$BEGIN_MARK" -v e="$END_MARK" '
+    $0 == b { if (!done) { print ENVIRON["DOTS_BLOCK"]; done = 1 } skip = 1; next }
+    skip { if ($0 == e) skip = 0; next }
+    { print }
+    END { if (!done) print ENVIRON["DOTS_BLOCK"] }
+  ' "$zshenv" >"$tmp"
+else
+  printf '%s\n' "$block" >"$tmp"
+fi
+
+if [ -f "$zshenv" ] && cmp -s "$tmp" "$zshenv"; then
+  echo unchanged
+  exit 0
+fi
+
+if [ -f "$zshenv" ]; then
+  # Rewrite in place so the file keeps its owner and mode.
+  cat "$tmp" >"$zshenv"
+else
+  chmod 0644 "$tmp"
+  mv -f "$tmp" "$zshenv"
+fi
+echo changed

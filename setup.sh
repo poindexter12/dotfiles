@@ -4,6 +4,9 @@ set -euo pipefail
 DOTFILES="$(cd "$(dirname "$0")" && pwd)"
 MACHINE="${MACHINE:-$(hostname -s)}"
 MANIFEST="$DOTFILES/machines/$MACHINE.txt"
+# Where packages are stowed. $HOME unless STOW_TARGET names an overlay target
+# (~/.dotfiles/<name>.home; see "Multiple sets" in README.md).
+TARGET="${STOW_TARGET:-$HOME}"
 
 if ! command -v stow >/dev/null 2>&1; then
   printf 'GNU Stow is required but was not found in PATH.\n' >&2
@@ -33,12 +36,13 @@ if [[ ! -f "$MANIFEST" ]]; then
   exit 1
 fi
 
+mkdir -p "$TARGET"
 while IFS= read -r pkg || [[ -n "$pkg" ]]; do
   [[ -z "$pkg" || "$pkg" == \#* ]] && continue
   if [[ ! -d "$DOTFILES/$pkg" ]]; then
     printf "Manifest package does not exist: %s\n" "$pkg" >&2
     exit 1
   fi
-  stow --dir="$DOTFILES" --target="$HOME" --no-folding "$pkg"
+  stow --dir="$DOTFILES" --target="$TARGET" --no-folding "$pkg"
   printf 'stowed: %s\n' "$pkg"
 done < "$MANIFEST"
