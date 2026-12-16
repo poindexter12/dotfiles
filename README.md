@@ -195,7 +195,7 @@ another repo, and (exit 2) when the target is missing or has no `.zshrc`.
 
 From a loaded shell, `dots use <name>` switches to `~/.dotfiles/<name>.home`
 for new shells, and `dots doctor` checks the block against the current
-`ZDOTDIR`.
+`ZDOTDIR` (and the global gitignore block, below).
 
 When `ZDOTDIR` is an overlay (not `$HOME`), the set's `.zshenv` also points
 the tools it carries config for at that overlay, each only if the set stows
@@ -204,11 +204,72 @@ it: `GIT_CONFIG_GLOBAL=$ZDOTDIR/.gitconfig`,
 `PATH` (the `bin` package, which holds docker's credential helper). Stowed into
 `$HOME`, none of this applies. `GIT_CONFIG_GLOBAL` replaces `~/.gitconfig`
 and `~/.config/git/config` entirely, so machine-only git settings (an editor,
-a credential helper) go in `$ZDOTDIR/.gitconfig.local`. The `git` package's
-`.gitignore.global` is named by `core.excludesfile = ~/.gitignore.global`,
-which git resolves against the real home, so in an overlay `.zshenv` names the
-overlay's copy through `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n` instead. That
-environment config outranks a repository's own `core.excludesFile`.
+a credential helper) go in `$ZDOTDIR/.gitconfig.local`.
+
+### Global gitignore
+
+No dotfiles set owns the global ignore file. This set's `.gitconfig` names no
+`core.excludesfile`, so git reads its default, `~/.config/git/ignore` (or
+`$XDG_CONFIG_HOME/git/ignore`), always in the real home. Each set on the
+machine keeps one marked block there, and lines outside the blocks are yours:
+
+```text
+# >>> dotfiles:poindexter (managed, do not edit) >>>
+...
+# <<< dotfiles:poindexter <<<
+```
+
+`scripts/dots-gitignore` (`dots gitignore`, also run by `setup.sh`) writes the
+parts from `git/gitignore.d/` for this OS: `general` plus `macos` on Darwin,
+`general` plus `linux` on Linux. `macos` and `linux` are vendored verbatim
+from [github/gitignore](https://github.com/github/gitignore) at a pinned
+commit, named in each file's header; the macOS file has two lines that end in
+a carriage return byte, part of the filename, kept as is.
+`dots gitignore update-upstream <commit> [macos|linux]` re-vendors them for you
+to review with `git diff`; nothing updates them on its own. `dots doctor`
+checks the block is present and current. Block content may not contain a line
+starting with `!`: in a shared file one set's negation would undo another's
+ignore. `gitignore.d/` is kept out of the stow by `git/.stow-local-ignore`.
+
+Another set copies two scripts and one directory: `scripts/dots-block`
+unchanged, `scripts/dots-gitignore` with its `SET` and `REFRESH` lines
+changed, and `git/gitignore.d/` (with a `.stow-local-ignore` in its
+package if that package is stowed). The block's markers are:
+
+```text
+# >>> dotfiles:<set> (managed, do not edit) >>>
+# <<< dotfiles:<set> <<<
+```
+
+`dots-gitignore write | check | update-upstream <commit> [macos|linux]`:
+the file is `${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore`, the OS is
+`uname -s` (override with `DOTS_OS`), the parts are read from
+`../git/gitignore.d` relative to the script, and the exit codes are
+`dots-block`'s.
+
+`scripts/dots-block` is the block writer, also used by `dots-zshenv`. POSIX
+sh, no dependencies beyond awk, cmp and mktemp:
+
+```text
+dots-block write|check <file> <begin-marker> <end-marker> [content-file...]
+```
+
+Content is the files concatenated in order, or stdin when none are named,
+with bytes kept as they are (a missing final newline is added). `write`
+creates or replaces the first block in place, drops later copies, keeps
+everything else, creates the file (0644) and its directory if missing,
+keeps an existing file's mode, and prints exactly `changed` or `unchanged`.
+`check` writes nothing and passes only when exactly one block is present
+and current.
+
+| Exit | Meaning |
+|---|---|
+| 0 | written, unchanged, or check passed |
+| 1 | check: file or block missing, duplicated, or not current |
+| 3 | write: the file is a symlink or not a regular file |
+| 4 | the file holds an unterminated block for these markers |
+| 5 | content refused: a line starting with `!`, or a marker line |
+| 64 | usage, an unreadable content file, or a backslash in a marker |
 
 ### Machine-local hooks
 

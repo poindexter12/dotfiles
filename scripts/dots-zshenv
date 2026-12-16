@@ -73,80 +73,15 @@ case $target in
 '*) die 2 "target path has characters unsafe in a quoted string: $target" ;;
 esac
 
+# The block itself is kept by dots-block, next to this script; this script
+# owns only what goes in it and the checks on the target.
+block_tool="$(dirname -- "$0")/dots-block"
+[ -x "$block_tool" ] || die 64 "missing $block_tool"
+
 # The $ZDOTDIR lines are literal: they expand when zsh reads the block.
 # shellcheck disable=SC2016
-block=$(printf '%s\n' \
-  "$BEGIN_MARK" \
+printf '%s\n' \
   "export ZDOTDIR=\"$target\"" \
   'export STOW_TARGET="$ZDOTDIR"' \
-  '[ -r "$ZDOTDIR/.zshenv" ] && . "$ZDOTDIR/.zshenv"' \
-  "$END_MARK")
-
-# Print the current block (markers included) from $HOME/.zshenv, if any.
-# Exits 4 from awk on a begin marker with no end marker.
-current_block() {
-  [ -f "$zshenv" ] || return 0
-  awk -v b="$BEGIN_MARK" -v e="$END_MARK" '
-    $0 == b { inb = 1; n++ }
-    inb && n == 1 { print }
-    inb && $0 == e { inb = 0 }
-    END { if (inb) exit 4 }
-  ' "$zshenv"
-}
-
-if [ "$cmd" = check ]; then
-  if [ ! -f "$zshenv" ]; then
-    die 1 "$zshenv does not exist"
-  fi
-  rc=0
-  have=$(current_block) || rc=$?
-  [ "$rc" -eq 0 ] || die 4 "$zshenv has an unterminated dots block"
-  [ -n "$have" ] || die 1 "no dots block in $zshenv"
-  if [ "$have" != "$block" ]; then
-    printf '%s: the dots block in %s does not point at %s; it reads:\n%s\n' \
-      "$prog" "$zshenv" "$target" "$have" >&2
-    exit 1
-  fi
-  exit 0
-fi
-
-# --- write ---------------------------------------------------------------
-
-# On a machine where ~/.zshenv is a stow link into another dotfiles repo,
-# writing through it would edit a tracked file there.
-[ ! -L "$zshenv" ] || die 3 "$zshenv is a symlink; refusing to write through it"
-[ ! -e "$zshenv" ] || [ -f "$zshenv" ] || die 3 "$zshenv is not a regular file"
-
-tmp=$(mktemp "$HOME/.zshenv.dots.XXXXXX")
-trap 'rm -f "$tmp"' EXIT HUP INT TERM
-
-if [ -f "$zshenv" ]; then
-  rc=0
-  current_block >/dev/null || rc=$?
-  [ "$rc" -eq 0 ] || die 4 "$zshenv has an unterminated dots block; fix it by hand"
-
-  # Replace the first block in place, drop any later duplicates, keep
-  # everything else byte for byte. No block: append one.
-  DOTS_BLOCK=$block awk -v b="$BEGIN_MARK" -v e="$END_MARK" '
-    $0 == b { if (!done) { print ENVIRON["DOTS_BLOCK"]; done = 1 } skip = 1; next }
-    skip { if ($0 == e) skip = 0; next }
-    { print }
-    END { if (!done) print ENVIRON["DOTS_BLOCK"] }
-  ' "$zshenv" >"$tmp"
-else
-  printf '%s\n' "$block" >"$tmp"
-fi
-
-if [ -f "$zshenv" ] && cmp -s "$tmp" "$zshenv"; then
-  echo unchanged
-  exit 0
-fi
-
-if [ -f "$zshenv" ]; then
-  # Rewrite in place so the file keeps its owner and mode.
-  cat "$tmp" >"$zshenv"
-else
-  chmod 0644 "$tmp"
-  mv -f "$tmp" "$zshenv"
-fi
-echo changed
+  '[ -r "$ZDOTDIR/.zshenv" ] && . "$ZDOTDIR/.zshenv"' |
+  "$block_tool" "$cmd" "$zshenv" "$BEGIN_MARK" "$END_MARK"

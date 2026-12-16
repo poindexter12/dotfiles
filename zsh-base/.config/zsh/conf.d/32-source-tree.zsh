@@ -16,7 +16,9 @@ fi
 # Two subcommands manage which set a plain `zsh` loads, through the block that
 # scripts/dots-zshenv keeps in the user's own ~/.zshenv:
 #   dots use <name>   point it at ~/.dotfiles/<name>.home
-#   dots doctor       check it points at the current ZDOTDIR
+#   dots doctor       check that block, and this set's global gitignore block
+# and one manages this set's block in git's global ignore file:
+#   dots gitignore [write|check|update-upstream <commit> [macos|linux]]
 dots() {
   case "${1:-}" in
     use)
@@ -26,13 +28,26 @@ dots() {
       fi
       "$DOTFILES_DIR/scripts/dots-zshenv" write "$HOME/.dotfiles/$2.home"
       ;;
+    gitignore)
+      shift
+      "$DOTFILES_DIR/scripts/dots-gitignore" "${@:-write}"
+      ;;
     doctor)
+      local rc=0
       if [[ -z "${ZDOTDIR:-}" ]]; then
         print -u2 'dots doctor: ZDOTDIR is not set'
-        return 1
-      fi
-      "$DOTFILES_DIR/scripts/dots-zshenv" check "$ZDOTDIR" &&
+        rc=1
+      elif "$DOTFILES_DIR/scripts/dots-zshenv" check "$ZDOTDIR"; then
         print -r -- "dots doctor: ~/.zshenv points at $ZDOTDIR"
+      else
+        rc=1
+      fi
+      if "$DOTFILES_DIR/scripts/dots-gitignore" check; then
+        print -r -- 'dots doctor: global gitignore block is current for this OS'
+      else
+        rc=1
+      fi
+      return $rc
       ;;
     *)
       command stow --dir="$DOTFILES_DIR" --target="${STOW_TARGET:-$HOME}" --no-folding "$@"

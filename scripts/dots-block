@@ -1,0 +1,157 @@
+#!/bin/sh
+# Keep one marked block in a text file that other tools and people also edit.
+#
+#   dots-block write <file> <begin-marker> <end-marker> [content-file...]
+#   dots-block check <file> <begin-marker> <end-marker> [content-file...]
+#
+# The block is the begin marker line, the content, and the end marker line.
+# Content is the named files concatenated in order, or stdin when none are
+# named. Bytes are kept as they are, carriage returns included; a missing
+# final newline is added.
+#
+# write creates or replaces the block in place and leaves everything outside
+# it alone, other tools' blocks included. No block yet: it is appended. The
+# file and its directory are created if missing (file mode 0644); an existing
+# file keeps its mode and owner. Prints exactly `changed` or `unchanged`.
+#
+# check writes nothing: exit 0 when exactly one block is present and equal
+# to what write would produce, 1 otherwise, the reason on stderr.
+#
+# Content is refused if a line starts with `!` (in a shared ignore file one
+# block's negation would undo another's ignore) or equals either marker.
+#
+# Exit codes, part of the interface:
+#   0   written or unchanged / check passed
+#   1   check: file or block missing, duplicated, or different
+#   3   write: the file is a symlink or not a regular file
+#   4   the file holds an unterminated block; fix it by hand
+#   5   content refused (a `!` line, or a marker line)
+#   64  usage, or an unreadable content file
+#
+# POSIX sh, so it runs on a fresh machine before any shell config exists.
+
+set -eu
+
+prog=dots-block
+
+die() {
+  code=$1
+  shift
+  printf '%s: %s\n' "$prog" "$*" >&2
+  exit "$code"
+}
+
+usage() {
+  printf 'usage: %s write|check <file> <begin-marker> <end-marker> [content-file...]\n' "$prog" >&2
+  exit 64
+}
+
+[ $# -ge 4 ] || usage
+cmd=$1 file=$2 begin=$3 end=$4
+shift 4
+case $cmd in
+  write | check) ;;
+  *) usage ;;
+esac
+[ -n "$begin" ] && [ -n "$end" ] && [ "$begin" != "$end" ] || usage
+# awk -v would read a backslash in a marker as an escape.
+# shellcheck disable=SC1003  # '\' is a literal backslash pattern
+case $begin$end in *'\'*) die 64 'markers may not contain a backslash' ;; esac
+
+dir=$(dirname -- "$file")
+tmp=
+work=$(mktemp -d "${TMPDIR:-/tmp}/dots-block.XXXXXX")
+trap 'rm -rf "$work"; [ -z "$tmp" ] || rm -f "$tmp"' EXIT HUP INT TERM
+
+# --- the block this run would write ---------------------------------------
+if [ $# -gt 0 ]; then
+  for f in "$@"; do
+    [ -f "$f" ] && [ -r "$f" ] || die 64 "cannot read content file: $f"
+  done
+  cat -- "$@" >"$work/content"
+else
+  cat >"$work/content"
+fi
+
+# Refuse before touching anything.
+awk -v b="$begin" -v e="$end" '
+  /^!/ { printf "line %d starts with \"!\": %s\n", NR, $0; bad = 1 }
+  $0 == b || $0 == e { printf "line %d is a marker line: %s\n", NR, $0; bad = 1 }
+  END { exit bad }
+' "$work/content" >"$work/refused" || {
+  sed "s/^/$prog: content refused: /" "$work/refused" >&2
+  exit 5
+}
+
+{
+  printf '%s\n' "$begin"
+  cat "$work/content"
+  # Terminate a last line that lacks a newline (and only then).
+  if [ -s "$work/content" ] && [ "$(tail -c 1 "$work/content" | od -An -c | tr -d ' ')" != '\n' ]; then
+    printf '\n'
+  fi
+  printf '%s\n' "$end"
+} >"$work/block"
+
+# --- the block the file has now -------------------------------------------
+# Prints the first block and records how many there are; exit 4 on a begin
+# marker with no end marker after it.
+current_block() {
+  awk -v b="$begin" -v e="$end" -v countfile="$work/count" '
+    $0 == b && !inb { inb = 1; n++ }
+    inb && n == 1 { print }
+    inb && $0 == e { inb = 0 }
+    END { print n + 0 > countfile; if (inb) exit 4 }
+  ' "$file"
+}
+
+if [ "$cmd" = check ]; then
+  [ -f "$file" ] || die 1 "$file does not exist"
+  rc=0
+  current_block >"$work/have" || rc=$?
+  [ "$rc" -eq 0 ] || die 4 "$file has an unterminated block: $begin"
+  n=$(cat "$work/count")
+  [ "$n" -gt 0 ] || die 1 "no block in $file: $begin"
+  [ "$n" -eq 1 ] || die 1 "$n copies of the block in $file: $begin"
+  cmp -s "$work/have" "$work/block" || die 1 "the block in $file is not current: $begin"
+  exit 0
+fi
+
+# --- write -----------------------------------------------------------------
+[ ! -L "$file" ] || die 3 "$file is a symlink; refusing to write through it"
+[ ! -e "$file" ] || [ -f "$file" ] || die 3 "$file is not a regular file"
+
+if [ -f "$file" ]; then
+  rc=0
+  current_block >/dev/null || rc=$?
+  [ "$rc" -eq 0 ] || die 4 "$file has an unterminated block: $begin; fix it by hand"
+
+  # Replace the first block in place, drop later copies, keep every other
+  # byte. No block: append one.
+  awk -v b="$begin" -v e="$end" -v blockfile="$work/block" '
+    function emit(  line) {
+      while ((getline line < blockfile) > 0) print line
+      close(blockfile)
+      done = 1
+    }
+    $0 == b { if (!done) emit(); skip = 1; next }
+    skip { if ($0 == e) skip = 0; next }
+    { print }
+    END { if (!done) emit() }
+  ' "$file" >"$work/new"
+
+  if cmp -s "$work/new" "$file"; then
+    echo unchanged
+    exit 0
+  fi
+  # In place, so the file keeps its owner and mode.
+  cat "$work/new" >"$file"
+else
+  mkdir -p -- "$dir"
+  tmp=$(mktemp "$dir/.dots-block.XXXXXX")
+  cat "$work/block" >"$tmp"
+  chmod 0644 "$tmp"
+  mv -f -- "$tmp" "$file"
+  tmp=
+fi
+echo changed

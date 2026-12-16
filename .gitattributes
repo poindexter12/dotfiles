@@ -1,6 +1,13 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 
+# Vendored gitignore parts are bytes, not text: macOS's has two patterns that
+# end in a carriage return (Icon\r and ".HFS+ Private Directory Data\r"), and
+# any line-ending conversion changes what the patterns match. git 2.54 left
+# them alone under text=auto, with and without core.autocrlf=true (measured),
+# but only through its own detection heuristic; -text takes them out of it.
+git/gitignore.d/** -text
+
 # Custom for Visual Studio
 *.cs     diff=csharp
 
