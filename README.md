@@ -204,7 +204,11 @@ it: `GIT_CONFIG_GLOBAL=$ZDOTDIR/.gitconfig`,
 `PATH` (the `bin` package, which holds docker's credential helper). Stowed into
 `$HOME`, none of this applies. `GIT_CONFIG_GLOBAL` replaces `~/.gitconfig`
 and `~/.config/git/config` entirely, so machine-only git settings (an editor,
-a credential helper) go in `$ZDOTDIR/.gitconfig.local`.
+a credential helper) go in `$ZDOTDIR/.gitconfig.local`. The `git` package's
+`.gitignore.global` is named by `core.excludesfile = ~/.gitignore.global`,
+which git resolves against the real home, so in an overlay `.zshenv` names the
+overlay's copy through `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n` instead. That
+environment config outranks a repository's own `core.excludesFile`.
 
 ### Machine-local hooks
 
