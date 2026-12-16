@@ -13,10 +13,11 @@
 # the user's and are kept.
 #
 # The block is the parts in git/gitignore.d for this OS (uname -s; DOTS_OS
-# overrides it): Darwin general+macos, Linux general+linux. macos and linux
-# are vendored verbatim from github/gitignore at a pinned commit, header
-# aside. update-upstream rewrites them from a commit for a human to review
-# with `git diff`; nothing updates them automatically.
+# overrides it), in this order: general, the OS part (macos on Darwin, linux
+# on Linux), claude, env. macos and linux are vendored verbatim from
+# github/gitignore at a pinned commit, header aside. update-upstream
+# rewrites them from a commit for a human to review with `git diff`;
+# nothing updates them automatically.
 #
 # Writing, checking and the exit codes are dots-block's: see that script.
 # POSIX sh, run from the clone rather than stowed.
@@ -60,11 +61,11 @@ case $cmd in
     [ $# -eq 0 ] || usage
     os=${DOTS_OS:-$(uname -s)}
     case $os in
-      Darwin) list="general macos" ;;
-      Linux) list="general linux" ;;
+      Darwin) list="general macos claude env" ;;
+      Linux) list="general linux claude env" ;;
       *)
-        printf '%s: no OS part for %s; writing general only\n' "$prog" "$os" >&2
-        list=general
+        printf '%s: no OS part for %s; writing the other parts only\n' "$prog" "$os" >&2
+        list="general claude env"
         ;;
     esac
     set --
