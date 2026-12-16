@@ -36,7 +36,13 @@ MISE_DATA_DIR = "{{env.HOME}}/.poindexter/mise"
 # GHCR sees the work EMU user, which cannot reach personal packages. Docker's
 # own variable, so tree-wide export is safe (unlike XDG_DATA_HOME below).
 # cli-plugins/ and contexts/ in that dir are plain symlinks back to ~/.docker.
-DOCKER_CONFIG = "{{env.HOME}}/.poindexter/docker"
+#
+# Resolved from STOW_TARGET, not HOME: where the set is stowed into an overlay
+# (~/.dotfiles/<name>.home), zsh-shell/.zshenv already exports DOCKER_CONFIG
+# as <overlay>/.poindexter/docker, and this must name the same dir or entering
+# the tree would swap docker onto a config that is not there. With
+# STOW_TARGET unset (a Mac stowing into $HOME) it is the old value.
+DOCKER_CONFIG = "{{ get_env(name='STOW_TARGET', default=env.HOME) }}/.poindexter/docker"
 
 # Which context that config selects. Lives here and NOT in the stowed
 # config.json, because a context names a daemon on THIS machine:
