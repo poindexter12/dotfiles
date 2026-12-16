@@ -1,0 +1,6 @@
+# dotenv files holding real values. Templates (.env.example,
+# .env.secrets.example) are deliberately NOT matched, so they stay trackable.
+.env
+.env.local
+.env.*.local
+.env.secrets

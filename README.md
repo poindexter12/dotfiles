@@ -220,8 +220,22 @@ machine keeps one marked block there, and lines outside the blocks are yours:
 ```
 
 `scripts/dots-gitignore` (`dots gitignore`, also run by `setup.sh`) writes the
-parts from `git/gitignore.d/` for this OS: `general` plus `macos` on Darwin,
-`general` plus `linux` on Linux. `macos` and `linux` are vendored verbatim
+parts from `git/gitignore.d/` for this OS, in this order:
+
+| Part | OS | Content |
+|---|---|---|
+| `general` | all | nothing yet |
+| `macos` / `linux` | Darwin / Linux | vendored from github/gitignore |
+| `claude` | all | Claude Code per-machine state (`.claude/worktrees/`, `.claude/settings.local.json`) |
+| `env` | all | dotenv files holding real values: `.env`, `.env.local`, `.env.*.local`, `.env.secrets` |
+
+`env` matches only files that hold real values. Templates such as
+`.env.example` and `.env.secrets.example` are deliberately not matched, so
+they stay trackable with a plain `git add`. That is done by the choice of
+patterns, not by a `!.env.example` exception, because negations are refused
+(below).
+
+`macos` and `linux` are vendored verbatim
 from [github/gitignore](https://github.com/github/gitignore) at a pinned
 commit, named in each file's header; the macOS file has two lines that end in
 a carriage return byte, part of the filename, kept as is.
@@ -261,6 +275,14 @@ everything else, creates the file (0644) and its directory if missing,
 keeps an existing file's mode, and prints exactly `changed` or `unchanged`.
 `check` writes nothing and passes only when exactly one block is present
 and current.
+
+Spacing: `write` leaves exactly one blank line before the begin marker and
+one after the end marker, never inside the block, and none at the top or
+bottom of the file. Blank lines (empty, or spaces and tabs only) already
+touching the block collapse into that one, so two sets' adjacent blocks end
+up separated by one blank line whichever writes last, and a rerun prints
+`unchanged`. `check` compares only the block's own lines, so a block written
+without the spacing still passes; the next `write` adds it.
 
 | Exit | Meaning |
 |---|---|

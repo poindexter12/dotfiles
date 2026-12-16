@@ -11,11 +11,16 @@
 #
 # write creates or replaces the block in place and leaves everything outside
 # it alone, other tools' blocks included. No block yet: it is appended. The
-# file and its directory are created if missing (file mode 0644); an existing
-# file keeps its mode and owner. Prints exactly `changed` or `unchanged`.
+# block gets exactly one blank line on each side, none at the top or bottom
+# of the file, so it never abuts another block or the user's lines; blank
+# lines already touching it collapse into that one. The file and its
+# directory are created if missing (file mode 0644); an existing file keeps
+# its mode and owner. Prints exactly `changed` or `unchanged`.
 #
-# check writes nothing: exit 0 when exactly one block is present and equal
-# to what write would produce, 1 otherwise, the reason on stderr.
+# check writes nothing: exit 0 when exactly one block is present and its
+# lines equal what write would produce, 1 otherwise, the reason on stderr.
+# Spacing around the block is not checked, so a block written before the
+# spacing rule still passes; the next write adds the spacing.
 #
 # Content is refused if a line starts with `!` (in a shared ignore file one
 # block's negation would undo another's ignore) or equals either marker.
@@ -126,18 +131,38 @@ if [ -f "$file" ]; then
   current_block >/dev/null || rc=$?
   [ "$rc" -eq 0 ] || die 4 "$file has an unterminated block: $begin; fix it by hand"
 
-  # Replace the first block in place, drop later copies, keep every other
-  # byte. No block: append one.
+  # Replace the first block in place (no block: append one) and drop later
+  # copies. Everything else is kept, except blank lines touching the block:
+  # those become exactly one blank line on each side, none at the top or
+  # bottom of the file, so blocks never abut each other or the user's lines
+  # and repeated writes do not pile up blank lines. A blank line is empty or
+  # spaces and tabs only.
   awk -v b="$begin" -v e="$end" -v blockfile="$work/block" '
-    function emit(  line) {
+    function blank(s) { return s ~ /^[ \t]*$/ }
+    $0 == b {
+      if (!seen) { pos = n; seen = 1 }
+      else {
+        # A later copy goes, and the blank lines around it become one.
+        while (n > pos && blank(out[n])) n--
+        squeeze = 1
+      }
+      skip = 1; next
+    }
+    skip { if ($0 == e) skip = 0; next }
+    squeeze && blank($0) { next }
+    squeeze { if (n > pos) out[++n] = ""; squeeze = 0 }
+    { out[++n] = $0 }
+    END {
+      if (!seen) pos = n
+      last = pos;  while (last > 0 && blank(out[last])) last--
+      first = pos + 1;  while (first <= n && blank(out[first])) first++
+      for (i = 1; i <= last; i++) print out[i]
+      if (last > 0) print ""
       while ((getline line < blockfile) > 0) print line
       close(blockfile)
-      done = 1
+      if (first <= n) print ""
+      for (i = first; i <= n; i++) print out[i]
     }
-    $0 == b { if (!done) emit(); skip = 1; next }
-    skip { if ($0 == e) skip = 0; next }
-    { print }
-    END { if (!done) emit() }
   ' "$file" >"$work/new"
 
   if cmp -s "$work/new" "$file"; then
