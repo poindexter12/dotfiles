@@ -29,6 +29,8 @@
 
 [core]
     editor = code --wait
+    # Stowed by this package. ~ is the real home, so a set stowed into an
+    # overlay names its own copy from zsh-shell/.zshenv instead.
     excludesfile = ~/.gitignore.global
 
 [init]
