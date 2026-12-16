@@ -197,6 +197,30 @@ From a loaded shell, `dots use <name>` switches to `~/.dotfiles/<name>.home`
 for new shells, and `dots doctor` checks the block against the current
 `ZDOTDIR`.
 
+When `ZDOTDIR` is an overlay (not `$HOME`), the set's `.zshenv` also points
+the tools it carries config for at that overlay, each only if the set stows
+it: `GIT_CONFIG_GLOBAL=$ZDOTDIR/.gitconfig`,
+`DOCKER_CONFIG=$ZDOTDIR/.poindexter/docker`, and `$ZDOTDIR/.local/bin` on
+`PATH` (the `bin` package, which holds docker's credential helper). Stowed into
+`$HOME`, none of this applies. `GIT_CONFIG_GLOBAL` replaces `~/.gitconfig`
+and `~/.config/git/config` entirely, so machine-only git settings (an editor,
+a credential helper) go in `$ZDOTDIR/.gitconfig.local`.
+
+### Machine-local hooks
+
+Two optional files in the **real** home, so they belong to the machine and
+survive switching sets. Both are silent no-ops when absent, which is the normal
+case.
+
+| File | Sourced by | When |
+|---|---|---|
+| `~/.config/zsh-local/zprofile.zsh` | the set's `.zprofile` | every login shell, including `zsh -lc CMD` |
+| `~/.config/zsh-local/zshrc.zsh` | the end of the set's `.zshrc` | every interactive shell, last of all, after every `conf.d` fragment and `mise activate`, so what it puts on `PATH` stays first |
+
+An interactive login shell runs both, so hook content must be safe to source
+twice. These are separate from the `~/.config/zsh-local/conf.d/` root the
+loader reads, which lives under `ZDOTDIR` and so belongs to the set.
+
 ## Existing Machine Migration
 
 Move repositories as complete directories so their `.git` metadata and local
