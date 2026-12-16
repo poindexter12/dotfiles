@@ -1,0 +1,21 @@
+# git/gitignore.d holds the parts scripts/dots-gitignore writes into git's
+# global ignore file; it is read from the clone and must not be stowed.
+# A package-local ignore list replaces stow's built-in one, so that list
+# is repeated below.
+^/gitignore\.d
+RCS
+.+,v
+CVS
+\.\#.+
+\.cvsignore
+\.svn
+_darcs
+\.hg
+\.git
+\.gitignore
+\.gitmodules
+.+~
+\#.*\#
+^/README.*
+^/LICENSE.*
+^/COPYING

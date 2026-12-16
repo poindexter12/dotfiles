@@ -1,0 +1,114 @@
+#!/bin/sh
+# Keep this set's block in git's default global ignore file,
+# ${XDG_CONFIG_HOME:-~/.config}/git/ignore.
+#
+#   dots-gitignore write                      write or refresh the block
+#   dots-gitignore check                      is it present and current?
+#   dots-gitignore update-upstream <commit> [macos|linux]
+#                                             re-vendor the GitHub parts
+#
+# No set owns that file. Each dotfiles set on the machine writes only its own
+# marked block, and no set's gitconfig names core.excludesfile, so git falls
+# back to the file and reads every block in it. Lines outside the blocks are
+# the user's and are kept.
+#
+# The block is the parts in git/gitignore.d for this OS (uname -s; DOTS_OS
+# overrides it): Darwin general+macos, Linux general+linux. macos and linux
+# are vendored verbatim from github/gitignore at a pinned commit, header
+# aside. update-upstream rewrites them from a commit for a human to review
+# with `git diff`; nothing updates them automatically.
+#
+# Writing, checking and the exit codes are dots-block's: see that script.
+# POSIX sh, run from the clone rather than stowed.
+
+set -eu
+
+# The two lines that differ between dotfiles sets that carry this script.
+SET=poindexter
+REFRESH='dots gitignore update-upstream <commit>'
+
+UPSTREAM=https://raw.githubusercontent.com/github/gitignore
+
+prog=dots-gitignore
+here=$(cd -P -- "$(dirname -- "$0")" && pwd -P)
+parts=$(cd -P -- "$here/../git/gitignore.d" && pwd -P)
+block_tool="$here/dots-block"
+
+die() {
+  code=$1
+  shift
+  printf '%s: %s\n' "$prog" "$*" >&2
+  exit "$code"
+}
+
+usage() {
+  printf 'usage: %s write | check | update-upstream <commit> [macos|linux]\n' "$prog" >&2
+  exit 64
+}
+
+# git's own rule: $XDG_CONFIG_HOME/git/ignore when that is set and not
+# empty, else ~/.config/git/ignore. Always the real home: git reads it there
+# whatever GIT_CONFIG_GLOBAL says.
+file="${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore"
+
+[ $# -ge 1 ] || usage
+cmd=$1
+shift
+
+case $cmd in
+  write | check)
+    [ $# -eq 0 ] || usage
+    os=${DOTS_OS:-$(uname -s)}
+    case $os in
+      Darwin) list="general macos" ;;
+      Linux) list="general linux" ;;
+      *)
+        printf '%s: no OS part for %s; writing general only\n' "$prog" "$os" >&2
+        list=general
+        ;;
+    esac
+    set --
+    for p in $list; do
+      set -- "$@" "$parts/$p"
+    done
+    "$block_tool" "$cmd" "$file" \
+      "# >>> dotfiles:$SET (managed, do not edit) >>>" \
+      "# <<< dotfiles:$SET <<<" \
+      "$@"
+    ;;
+
+  update-upstream)
+    [ $# -eq 1 ] || [ $# -eq 2 ] || usage
+    commit=$1
+    only=${2:-}
+    case $only in '' | macos | linux) ;; *) usage ;; esac
+    case $commit in
+      *[!0-9a-f]* | '') die 64 "not a commit sha: $commit" ;;
+    esac
+    [ ${#commit} -ge 7 ] || die 64 "commit sha too short: $commit"
+    command -v curl >/dev/null 2>&1 || die 64 'curl is required'
+    for pair in macos:macOS linux:Linux; do
+      part=${pair%%:*}
+      [ -z "$only" ] || [ "$only" = "$part" ] || continue
+      src="Global/${pair#*:}.gitignore"
+      tmp=$(mktemp "$parts/.$part.XXXXXX")
+      # -f: an HTTP error is a failure, not a page of HTML written as content.
+      if ! curl -fsSL "$UPSTREAM/$commit/$src" -o "$tmp.body"; then
+        rm -f "$tmp" "$tmp.body"
+        die 1 "could not fetch $src at $commit"
+      fi
+      {
+        printf '# Vendored verbatim from github/gitignore %s @ %s.\n' "$src" "$commit"
+        printf '# Refresh with: %s, then review the diff.\n' "$REFRESH"
+        cat "$tmp.body"
+      } >"$tmp"
+      rm -f "$tmp.body"
+      chmod 0644 "$tmp"
+      mv -f "$tmp" "$parts/$part"
+      printf 'updated %s from %s @ %s\n' "$parts/$part" "$src" "$commit"
+    done
+    printf 'review with: git -C %s diff -- git/gitignore.d\n' "$(dirname -- "$here")"
+    ;;
+
+  *) usage ;;
+esac

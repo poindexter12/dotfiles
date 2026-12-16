@@ -46,3 +46,9 @@ while IFS= read -r pkg || [[ -n "$pkg" ]]; do
   stow --dir="$DOTFILES" --target="$TARGET" --no-folding "$pkg"
   printf 'stowed: %s\n' "$pkg"
 done < "$MANIFEST"
+
+# This set's block in git's global ignore file (~/.config/git/ignore), which
+# other sets on the machine share; see scripts/dots-gitignore.
+# An assignment, so set -e stops the run if the write is refused.
+gitignore_result=$("$DOTFILES/scripts/dots-gitignore" write)
+printf 'gitignore block: %s\n' "$gitignore_result"

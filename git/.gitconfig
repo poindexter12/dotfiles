@@ -29,9 +29,10 @@
 
 [core]
     editor = code --wait
-    # Stowed by this package. ~ is the real home, so a set stowed into an
-    # overlay names its own copy from zsh-shell/.zshenv instead.
-    excludesfile = ~/.gitignore.global
+    # No excludesfile, on purpose: git then reads its default
+    # ~/.config/git/ignore, where every dotfiles set on the machine keeps its
+    # own block (scripts/dots-gitignore). Naming a file here would make one
+    # set own it.
 
 [init]
     defaultBranch = main
