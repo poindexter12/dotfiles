@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks-guards/mise-path-first.sh"
+            "command": "$HOME/.iarx/claude/hooks-guards/mise-path-first.sh"
           }
         ]
       },

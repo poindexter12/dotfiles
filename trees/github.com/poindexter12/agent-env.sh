@@ -124,7 +124,7 @@ export GH_CONFIG_DIR
 # Sidequest board store. The personal boards were moved out of the store
 # shared with the work account (sidequest move-board, 2026-10-27). The jacaranda monorepo
 # overrides this with its own store in jacaranda/.mise.toml. The settings.json
-# pin to ~/.claude/sidequest would override both, so the poindexter account no
+# pin to the work store (~/.iarx/claude/sidequest) would override both, so the poindexter account no
 # longer carries it.
 SIDEQUEST_HOME="$HOME/.poindexter/claude/sidequest"
 export SIDEQUEST_HOME

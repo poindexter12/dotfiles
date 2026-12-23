@@ -123,11 +123,11 @@ for d in "${CLAUDE_PLUGIN_ROOT}/skills/code-review-rubric/resources" \
          "$REPO_ROOT/plugins/devx/skills/code-review-rubric/resources"; do
   if [ -f "$d/reviewer-rubric.md" ]; then RUBRIC="$d"; break; fi
 done
-if [ -z "$RUBRIC" ] && [ -d "$HOME/.claude/plugins" ]; then
-  HIT=$(find "$HOME/.claude/plugins" -type f -path '*/devx/skills/code-review-rubric/resources/reviewer-rubric.md' 2>/dev/null | head -1)
+if [ -z "$RUBRIC" ] && [ -d "$HOME/.iarx/claude/plugins" ]; then
+  HIT=$(find "$HOME/.iarx/claude/plugins" -type f -path '*/devx/skills/code-review-rubric/resources/reviewer-rubric.md' 2>/dev/null | head -1)
   if [ -n "$HIT" ]; then RUBRIC="${HIT%/reviewer-rubric.md}"; fi
 fi
-if [ -z "$RUBRIC" ]; then echo "ERROR: code-review-rubric skill resources not found (looked under CLAUDE_PLUGIN_ROOT, repo, and ~/.claude/plugins)."; exit 1; fi
+if [ -z "$RUBRIC" ]; then echo "ERROR: code-review-rubric skill resources not found (looked under CLAUDE_PLUGIN_ROOT, repo, and ~/.iarx/claude/plugins)."; exit 1; fi
 
 # ---- non-code exclusions (single source of truth for every scoping path) ----
 # Two mirrored representations of the SAME set:
