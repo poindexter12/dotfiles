@@ -1,14 +1,8 @@
 #!/usr/bin/env bash
-# p-mise-fleet — run mise across every config under the code roots at once, and
-# report on cross-config duplication.
-#
-# Personal-lane tool (p- prefix): the default roots cover ONLY the poindexter12
-# subtree, whose configs pull in the ~/.poindexter/mise account tree and the
-# private github:poindexter12/* backends a work token cannot see. The work side
-# is deliberately not fleeted — the default $HOME direct visit still refreshes
-# the shared global toolset in the ambient tree, and work project dirs update
-# themselves via mise activate / a plain `mise up`. Point MISE_FLEET_ROOTS
-# somewhere else to widen a one-off run.
+# mise-fleet — run mise across .mise.toml files in the current directory
+# and its descendants. Run from an account root for all its projects, or
+# from a repository to limit discovery to that repository. The caller's
+# credentials and environment remain active throughout the run.
 #
 # mise already shares tool installs machine-wide (~/.local/share/mise/installs):
 # sixty configs pinning `just = "latest"` produce ONE binary. The duplication
@@ -37,7 +31,7 @@
 # Subcommands:
 #   configs             list config files the fleet operates on (+ excluded finds)
 #   up [--bump] [--dry-run] [--prune] [--no-dedupe]
-#                       mise install + upgrade: global config first, then only
+#                       mise install + upgrade: direct includes first, then
 #                       dirs contributing a tool spec not covered yet in their
 #                       install tree (installs are shared per tree, so one
 #                       visit per unique tool@spec per tree is enough;
@@ -48,19 +42,30 @@
 #   report              duplication analysis (read-only)
 #
 # Colon-separated env knobs:
-#   MISE_FLEET_ROOTS    dirs to crawl (default: ~/Code/github.com/poindexter12)
-#   MISE_FLEET_INCLUDE  what to operate on (default: $HOME:.mise.toml).
+#   MISE_FLEET_ROOTS    dirs to crawl (default: current directory)
+#   MISE_FLEET_INCLUDE  what to operate on (default: .mise.toml).
 #                       Path-ish entries (containing / or leading ~) are dirs
-#                       visited DIRECTLY by up/outdated — the default $HOME
-#                       entry is what updates the main ~/.config/mise config.
+#                       visited DIRECTLY by up/outdated. Add $HOME explicitly
+#                       for a separate global visit.
 #                       Bare entries are find -name patterns for the crawl.
-#   MISE_FLEET_EXCLUDE  filenames noted, never run
-#                       (default: mise.toml:mise.local.toml:.mise.local.toml)
+#   MISE_FLEET_EXCLUDE  filenames noted, never run (default: mise.toml)
+#   MISE_FLEET_IGNORE   find -name patterns skipped silently: never run,
+#                       never noted (default: *.local.* — machine-local
+#                       overrides are deliberate, not strays to rename)
 set -euo pipefail
 
-IFS=':' read -r -a ROOTS   <<< "${MISE_FLEET_ROOTS:-$HOME/Code/github.com/poindexter12}"
-IFS=':' read -r -a INC_RAW <<< "${MISE_FLEET_INCLUDE:-$HOME:.mise.toml}"
-IFS=':' read -r -a EXCLUDE <<< "${MISE_FLEET_EXCLUDE:-mise.toml:mise.local.toml:.mise.local.toml}"
+if [ -n "${MISE_FLEET_ROOTS:-}" ]; then
+  IFS=':' read -r -a ROOTS <<< "$MISE_FLEET_ROOTS"
+else
+  ROOTS=("$PWD")
+fi
+IFS=':' read -r -a INC_RAW <<< "${MISE_FLEET_INCLUDE:-.mise.toml}"
+IFS=':' read -r -a EXCLUDE <<< "${MISE_FLEET_EXCLUDE:-mise.toml}"
+IFS=':' read -r -a IGNORE <<< "${MISE_FLEET_IGNORE-*.local.*}"
+IGNORE_ARGS=()
+for _e in ${IGNORE[@]+"${IGNORE[@]}"}; do
+  [ -n "$_e" ] && IGNORE_ARGS+=(! -name "$_e")
+done
 DEFAULT_DATA_DIR="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}"
 
 # Split include entries by shape: path-ish -> direct visit dir, bare -> crawl
@@ -77,7 +82,8 @@ done
 
 # The fleet convention is bare .mise.toml. Everything matching EXCLUDE is
 # surfaced by note_strays() at the end of each subcommand but never run —
-# rename a file to the include pattern to opt it in.
+# rename a file to the include pattern to opt it in. IGNORE matches are
+# dropped from both lists before either sees them.
 # -type l matters: account subtree roots symlink their .mise.toml from the
 # dotfiles repo (~/Code/github.com/poindexter12/.mise.toml -> dotfiles/trees/
 # ...), and -type f alone skips the symlink — losing the MISE_DATA_DIR
@@ -87,7 +93,8 @@ _find() {
     \( -name node_modules -o -name .git -o -name .venv -o -name venv \
        -o -name vendor -o -name dist -o -name build -o -name .terraform \
        -o -name .claude \) -prune \
-    -o \( -type f -o -type l \) \( "$@" \) -print 2>/dev/null | sort
+    -o \( -type f -o -type l \) \( "$@" \) ${IGNORE_ARGS[@]+"${IGNORE_ARGS[@]}"} \
+    -print 2>/dev/null | sort
 }
 
 _find_named() {  # $@ = filename patterns -> find ( -name p1 -o -name p2 ... )
@@ -123,12 +130,12 @@ note_strays() {
 # handful. An override tree always gets >=1 visit (its topmost dir), because
 # that `mise upgrade` is what refreshes the merged global toolset in that
 # tree. --all skips the coverage dedupe (every tool-declaring or tree-owning
-# dir; env-only configs are still skipped — their tools come from parents).
+# dir, plus crawl roots with a config so inherited tools are refreshed).
 select_dirs() {
   local list; list="$(mktemp)"
   find_configs > "$list"
-  python3 - "$list" "${1:-}" <<'PYEOF'
-import os, sys, tomllib
+  python3 - "$list" "${1:-}" "${ROOTS[@]}" <<'PYEOF'
+import os, re, sys, tomllib
 
 def load(path):
     try:
@@ -140,7 +147,8 @@ def load(path):
 def pairs(data):
     return {(t, str(s)) for t, s in (data.get("tools") or {}).items()}
 
-allmode = len(sys.argv) > 2 and sys.argv[2] == "--all"
+allmode = sys.argv[2] == "--all"
+roots = {os.path.abspath(r) for r in sys.argv[3:]}
 g = load(os.path.expanduser("~/.config/mise/config.toml"))
 gpairs = pairs(g) if g else set()
 
@@ -157,6 +165,11 @@ with open(sys.argv[1]) as fh:
             continue
         dd = (data.get("env") or {}).get("MISE_DATA_DIR")
         if isinstance(dd, str) and dd:
+            # mise renders [env] values as templates; `mise -C` never sees
+            # this one, so render the {{env.X}} form here. Anything left
+            # unrendered stays non-absolute and run_mise refuses it.
+            dd = re.sub(r"\{\{\s*env\.(\w+)\s*\}\}",
+                        lambda m: os.environ.get(m.group(1), m.group(0)), dd)
             overrides[d] = os.path.expanduser(dd)
         p = pairs(data)
         if d not in dirs:
@@ -171,24 +184,22 @@ def tree(d):
             best = o
     return overrides[best] if best else ""
 
-# Default tree's global pairs are covered by the $HOME direct visit; an
-# override tree starts uncovered, so its topmost dir is always visited and
-# that visit covers the merged view — globals included — in that tree.
-covered = {"": set(gpairs)}
-seen = {""}
+# No implicit home visit. Each tree's first visit covers its global tools.
+covered = {}
+seen = set()
 for d in sorted(dirs):
     dd = tree(d)
     p = dirs[d]
     cov = covered.setdefault(dd, set())
     if allmode:
-        visit = p is None or bool(p) or d in overrides
+        visit = p is None or bool(p) or d in overrides or os.path.abspath(d) in roots
     else:
-        visit = p is None or bool((p or set()) - cov) or dd not in seen
+        visit = (p is None or bool(p - cov) or
+                 (dd not in seen and (d in overrides or os.path.abspath(d) in roots)))
     if visit:
         seen.add(dd)
         cov |= p or set()
-        if dd:
-            cov |= gpairs
+        cov |= gpairs
         print(f"{d}\t{dd}")
 PYEOF
   rm -f "$list"
@@ -198,6 +209,12 @@ PYEOF
 # MISE_DATA_DIR override so installs land in that dir's tree, not ours.
 run_mise() {  # $1 = datadir ('' = inherit), $2 = dir, rest = mise args
   local dd="$1" d="$2"; shift 2
+  # A relative MISE_DATA_DIR (an unrendered template, say) makes mise build a
+  # fresh install tree under every visited dir. Fail the visit instead.
+  case "$dd" in ''|/*) ;; *)
+    echo "mise-fleet: refusing non-absolute MISE_DATA_DIR '$dd' for $d" >&2
+    return 1 ;;
+  esac
   if [ -n "$dd" ]; then
     MISE_DATA_DIR="$dd" mise -C "$d" "$@"
   else
@@ -214,7 +231,7 @@ cmd_configs() {
   note_strays
 }
 
-cmd_up() {
+cmd_up() (
   local bump='' dry='' prune='' nodedupe=''
   for a in "$@"; do case "$a" in
     --bump) bump=1 ;; --dry-run|-n) dry=1 ;; --prune) prune=1 ;;
@@ -222,17 +239,23 @@ cmd_up() {
     *) echo "unknown flag: $a" >&2; exit 2 ;;
   esac; done
 
-  # Direct include dirs first (default $HOME: the main ~/.config/mise config
-  # updates explicitly, not as a side effect of some project dir's merged view),
-  # then the crawled dirs, skipping any already visited directly.
+  # Explicit direct includes precede the crawl.
   local dirs=() dds=() fails=() i=0 idx d dd
   for d in ${INCLUDE_DIRS[@]+"${INCLUDE_DIRS[@]}"}; do dirs+=("$d"); dds+=(''); done
   while IFS=$'\t' read -r d dd; do
     case " ${dirs[*]-} " in *" $d "*) continue ;; esac
     dirs+=("$d"); dds+=("$dd")
   done < <(select_dirs ${nodedupe:+--all})
-  echo "p-mise-fleet: ${#INCLUDE_DIRS[@]} direct + $((${#dirs[@]} - ${#INCLUDE_DIRS[@]})) crawled dirs" \
+  echo "mise-fleet: ${#INCLUDE_DIRS[@]} direct + $((${#dirs[@]} - ${#INCLUDE_DIRS[@]})) crawled dirs" \
        "under ${ROOTS[*]}${nodedupe:+ (no dedupe)}"
+
+  # All visits share the caller's gh extensions. Let the first postinstall
+  # hook with gh available claim the check, including on upgrade.
+  if [ -z "$dry" ]; then
+    MISE_FLEET_RUN_DIR="$(mktemp -d)"
+    export MISE_FLEET_RUN_DIR
+    trap 'rm -rf -- "$MISE_FLEET_RUN_DIR"' EXIT
+  fi
 
   for idx in "${!dirs[@]}"; do
     d="${dirs[$idx]}" dd="${dds[$idx]}"
@@ -253,7 +276,7 @@ cmd_up() {
   if [ -n "$prune" ] && [ -z "$dry" ]; then echo; cmd_prune; fi
   note_strays
   [ "${#fails[@]}" -eq 0 ]
-}
+)
 
 cmd_outdated() {
   local bump=''
@@ -271,31 +294,31 @@ cmd_outdated() {
     echo "Tool  Requested  Current  Latest  Config"
     cat "$tmp"
   else
-    echo "p-mise-fleet: everything current across all config dirs"
+    echo "mise-fleet: everything current across all config dirs"
   fi
   note_strays
 }
 
-# Prune every install tree the crawl knows about: the default tree, then each
-# MISE_DATA_DIR override, pruned from a dir inside its subtree. Tracked-config
+# Prune only install trees reached by the crawl. Tracked-config
 # state is shared across trees, so prune keeps anything ANY tracked config
 # still requests.
 cmd_prune() {
-  local trees=("$DEFAULT_DATA_DIR") owners=("$HOME") d dd
+  local trees=() owners=() d dd
   while IFS=$'\t' read -r d dd; do
-    [ -n "$dd" ] || continue
-    case " ${trees[*]} " in *" $dd "*) continue ;; esac
+    dd="${dd:-$DEFAULT_DATA_DIR}"
+    case "$dd" in /*) ;; *) continue ;; esac
+    case " ${trees[*]-} " in *" $dd "*) continue ;; esac
     trees+=("$dd"); owners+=("$d")
   done < <(select_dirs --all)
   local idx before after
   for idx in "${!trees[@]}"; do
     [ "$idx" -eq 0 ] || echo
     echo "== prune ${trees[$idx]/#$HOME/~} =="
-    before="$(du -sk "${trees[$idx]}/installs" 2>/dev/null | cut -f1)"; before="${before:-0}"
+    before="$(du -sk "${trees[$idx]}/installs" 2>/dev/null | cut -f1 || true)"; before="${before:-0}"
     MISE_DATA_DIR="${trees[$idx]}" mise -C "${owners[$idx]}" prune "$@"
     case " $* " in *" --dry-run "*|*" -n "*) continue ;; esac
-    after="$(du -sk "${trees[$idx]}/installs" 2>/dev/null | cut -f1)"; after="${after:-0}"
-    echo "p-mise-fleet: installs $((before / 1024))M -> $((after / 1024))M (reclaimed $(((before - after) / 1024))M)"
+    after="$(du -sk "${trees[$idx]}/installs" 2>/dev/null | cut -f1 || true)"; after="${after:-0}"
+    echo "mise-fleet: installs $((before / 1024))M -> $((after / 1024))M (reclaimed $(((before - after) / 1024))M)"
   done
 }
 
@@ -348,7 +371,7 @@ def norm(name):
         n = n[:-4]
     return {"github": "gh"}.get(n, n)
 
-print(f"p-mise-fleet report — {len(files)} configs under {', '.join(short(r) for r in roots)}"
+print(f"mise-fleet report — {len(files)} configs under {', '.join(short(r) for r in roots)}"
       f" + {len(gfiles)} global\n")
 
 # 1. Cross-backend duplicates: one logical tool, several spellings. Each
@@ -372,7 +395,7 @@ print()
 
 # 2. Divergent pins: same spelling, different version specs across configs.
 div = {t: e for t, e in decls.items() if len({s for s, _, _ in e}) > 1}
-print(f"== Divergent pins ({len(div)}) — candidates for `p-mise-fleet up --bump` in the pinning repo ==")
+print(f"== Divergent pins ({len(div)}) — candidates for `mise-fleet up --bump` in the pinning repo ==")
 for t in sorted(div):
     specs = collections.Counter(s for s, _, _ in div[t])
     summary = ", ".join(f"{s}×{n}" for s, n in specs.most_common())
@@ -418,7 +441,7 @@ if bad:
     for b in bad:
         print(f"  {b}")
 
-print("Prunable orphans: run `p-mise-fleet prune --dry-run`")
+print("Prunable orphans: run `mise-fleet prune --dry-run`")
 PYEOF
   note_strays
 }
@@ -431,5 +454,5 @@ case "${1:-help}" in
   report)   shift; cmd_report "$@" ;;
   help|-h|--help)
     awk 'NR == 1 { next } /^set -euo/ { exit } { sub(/^# ?/, ""); print }' "$0" ;;
-  *) echo "p-mise-fleet: unknown subcommand '${1}' (try: p-mise-fleet help)" >&2; exit 2 ;;
+  *) echo "mise-fleet: unknown subcommand '${1}' (try: mise-fleet help)" >&2; exit 2 ;;
 esac
